@@ -272,7 +272,7 @@ body:has(.ness-bg) .site-footer { background: rgba(255, 255, 255, 0.42); border-
    the screen with the browser bars hidden), so it does not resize or leave a gap when the address bar
    slides in and out during fast scrolling. It sits on its own compositing layer, and the page canvas
    behind it takes the picture's colour, so any overscroll edge matches instead of flashing navy. */
-.ness-bg, .ps-bg {
+.ness-bg, .ps-bg, .home-bg {
   inset: 0 0 auto 0;
   height: 100vh;
   height: 100lvh;
@@ -564,7 +564,7 @@ details.segment > summary::after { position: absolute; right: 0.25rem; top: 0.1r
 /* 3. Section intros on scroll (Mahmud, 18 Nov 2026: more noticeable, items cascade, replays
       every time). Sections rise from below when scrolling down and drop from above when
       scrolling back up (direction set by components/Motion.tsx as a section leaves). */
-:root { --reveal-item: 0.9s; }
+:root { --reveal-item: 0.25s; } /* 0.25s fade (Mahmud, 28 Nov 2026; was 0.9 to 1s with long staggers). */
 html.motion main section:not(.sky) > * {
   opacity: 0;
   transform: translateY(calc(var(--rise, 28px) * var(--dir, 1)));
@@ -573,13 +573,13 @@ html.motion main section[data-from="top"] { --dir: -1; }
 html.motion main section:not(.sky) > :first-child { --rise: 40px; }
 html.motion main section.is-in > * {
   opacity: 1; transform: none;
-  transition: opacity 1s var(--ease-reveal), transform 0.9s var(--ease-reveal);
+  transition: opacity 0.25s var(--ease-reveal), transform 0.25s var(--ease-reveal);
   transition-delay: var(--d, 0ms);
 }
-html.motion main section > :nth-child(2) { --d: 120ms; }
-html.motion main section > :nth-child(3) { --d: 210ms; }
-html.motion main section > :nth-child(4) { --d: 280ms; }
-html.motion main section > :nth-child(n + 5) { --d: 330ms; }
+html.motion main section > :nth-child(2) { --d: 30ms; }
+html.motion main section > :nth-child(3) { --d: 60ms; }
+html.motion main section > :nth-child(4) { --d: 80ms; }
+html.motion main section > :nth-child(n + 5) { --d: 100ms; }
 
 /* Item cascade: the container stays put and its items come in one after another,
    gaps shrinking (0, 110, 200, 275, 335, 385, then together). */
@@ -596,17 +596,17 @@ html.motion main section.is-in > :is(.event-list, .grid-3, .two-worlds, .timelin
   transition: opacity var(--reveal-item) var(--ease-reveal), transform var(--reveal-item) var(--ease-reveal);
   transition-delay: calc(var(--d, 0ms) + var(--gap, 0ms));
 }
-main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(2) { --gap: 110ms; }
-main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(3) { --gap: 200ms; }
-main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(4) { --gap: 275ms; }
-main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(5) { --gap: 335ms; }
-main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(n + 6) { --gap: 385ms; }
+main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(2) { --gap: 30ms; }
+main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(3) { --gap: 60ms; }
+main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(4) { --gap: 80ms; }
+main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(5) { --gap: 100ms; }
+main section > :is(.event-list, .grid-3, .two-worlds, .timeline, .timeline-v, .groups, .cards-3, .people, .steps, .ps-segments) > :nth-child(n + 6) { --gap: 110ms; }
 
 /* Timeline: each year's line draws in order, a real sequence. */
 .timeline li { border-top: 0; position: relative; }
 .timeline li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--line); transform-origin: left center; }
 html.motion main section .timeline li::before { transform: scaleX(0); }
-html.motion main section.is-in .timeline li::before { transform: none; transition: transform 0.7s var(--ease); transition-delay: calc(var(--d, 0ms) + var(--gap, 0ms) + 150ms); }
+html.motion main section.is-in .timeline li::before { transform: none; transition: transform 0.25s var(--ease); transition-delay: calc(var(--d, 0ms) + var(--gap, 0ms)); }
 
 /* 4. Phone menu: "corner bloom", see the end of this file. */
 
@@ -739,7 +739,9 @@ details[open] > summary::after { transform: rotate(45deg); }
 
 /* NESS page: the NESS logo in place of the "NESSX" heading */
 .ness-logo-h1 { margin: var(--s2) 0 var(--s3); line-height: 0; }
-.ness-logo-h1 img { display: block; width: auto; height: clamp(5.625rem, 9vw, 8.4375rem); }
+.ness-logo-h1 img { display: block; width: auto; max-width: 100%; height: clamp(5.625rem, 9vw, 8.4375rem); object-fit: contain; object-position: left center; }
+/* Phones only: the snowflake sits a little higher (Mahmud, 27 Nov 2026). */
+@media (max-width: 600px) { .ness-logo-h1 { margin-top: calc(var(--s6) * -1); } }
 
 /* Photosphere page: the PS 7.0 logo in place of the heading */
 .ps-logo-h1 { margin: var(--s2) 0 var(--s3); line-height: 0; }
@@ -1329,14 +1331,14 @@ body:has(.ps-four) .site-header {
    --------------------------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) and (max-width: 767px),
        (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) and (max-height: 500px) {
-  .ness-bg.bg-drift, .ps-bg.bg-drift {
+  .ness-bg.bg-drift, .ps-bg.bg-drift, .home-bg.bg-drift {
     --bar: calc(100lvh - 100svh);
     top: auto; bottom: 0;
     height: calc(100lvh + var(--bar));
     transform: translate3d(0, calc((1 - var(--drift, 0)) * var(--bar)), 0);
   }
   @supports (-webkit-touch-callout: none) {
-    .ness-bg.bg-drift, .ps-bg.bg-drift {
+    .ness-bg.bg-drift, .ps-bg.bg-drift, .home-bg.bg-drift {
       top: 0; bottom: auto;
       transform: translate3d(0, calc(var(--drift, 0) * var(--bar) * -1), 0);
     }
@@ -1563,119 +1565,315 @@ html.ff-flying .page-head > * { animation: none; }
 form[aria-disabled="true"] { opacity: 0.55; }
 
 /* ---------------------------------------------------------------------------------------------
-   NESS X page in a dark theme (Mahmud, 25 Nov 2026). Only the NESS X page (marked .ness-dark);
-   the Register page keeps the light ice look. Same NESS colours, turned round:
-   night #071c2e (veil, boxes), deep blue #0a4a70 (rims, hovers), sky #8ed1e6 (links, buttons,
-   accents), ice #ebf5f9 (text). Contrast: #ebf5f9 on #071c2e 16:1, #8ed1e6 on #071c2e 10.6:1,
-   #071c2e on #8ed1e6 10.6:1.
+   Homepage: Milky Way background (Mahmud, 27 Nov 2026). Fixed behind the page like NESS X and
+   Photosphere (same phone drift via .bg-drift), under a light navy veil so text stays readable.
+   Boxes, header and footer use the Photosphere glass: navy at about 60%, blurred, with a blue rim.
    --------------------------------------------------------------------------------------------- */
-.ness-bg.ness-three.ness-dark {
+.home-bg {
+  position: fixed; inset: 0 0 auto 0; z-index: -1; pointer-events: none;
+  /* Dark green veil (toned down to a deep blue-green, 27 Nov 2026) in front of the photo so text stays legible (Mahmud, 27 Nov 2026). The tiny blurred
+     copy (--bg-ph) sits under the real picture and shows while it loads. */
+  --home-veil: linear-gradient(180deg, rgba(8, 24, 28, 0.68) 0%, rgba(8, 24, 28, 0.58) 45%, rgba(8, 24, 28, 0.9) 100%);
   background:
-    linear-gradient(180deg, rgba(7, 28, 46, 0.72) 0%, rgba(7, 28, 46, 0.62) 45%, rgba(7, 28, 46, 0.9) 100%),
-    var(--bg-lg) center 42% / cover no-repeat,
-    #071c2e;
+    var(--home-veil),
+    var(--bg-lg) center 50% / cover no-repeat,
+    var(--bg-ph) center 50% / cover no-repeat,
+    #08181c;
+}
+@media (max-width: 1600px) {
+  .home-bg { background: var(--home-veil), var(--bg-md) center 50% / cover no-repeat, var(--bg-ph) center 50% / cover no-repeat, #08181c; }
 }
 @media (max-width: 900px) {
-  .ness-bg.ness-three.ness-dark {
-    background:
-      linear-gradient(180deg, rgba(7, 28, 46, 0.72) 0%, rgba(7, 28, 46, 0.62) 45%, rgba(7, 28, 46, 0.9) 100%),
-      var(--bg-sm) center 40% / cover no-repeat,
-      #071c2e;
-  }
+  .home-bg { background: var(--home-veil), var(--bg-sm) center 50% / cover no-repeat, var(--bg-ph) center 50% / cover no-repeat, #08181c; }
 }
-html:has(.ness-dark) { background: #071c2e; }
-
-body:has(.ness-dark) main,
-body:has(.ness-dark) .site-footer {
-  --starlight: #ebf5f9;
-  --haze: #b9d6e3;
-  --sprout: #8ed1e6;
-  --sprout-light: #ebf5f9;
-  --line: rgba(142, 209, 230, 0.35);
-  --edge: rgba(142, 209, 230, 0.6);
-  color: #ebf5f9;
+html:has(.home-bg) { background: #08181c; }
+body:has(.home-bg) { background: transparent; }
+body:has(.home-bg) main :is(.surface, .photo-slot, .hub-card) {
+  background: rgba(10, 23, 30, 0.6);
+  border-color: rgba(160, 190, 215, 0.22);
+  -webkit-backdrop-filter: blur(7px) saturate(140%);
+  backdrop-filter: blur(7px) saturate(140%);
 }
-body:has(.ness-dark) main { color-scheme: dark; }
-body:has(.ness-dark) main a:hover { color: #ebf5f9; text-decoration-color: #8ed1e6; }
-body:has(.ness-dark) main :focus-visible { outline-color: #8ed1e6; }
-
-body:has(.ness-dark) main .btn { background: #8ed1e6; border-color: #8ed1e6; color: #071c2e; }
-body:has(.ness-dark) main .btn:hover { background: #ebf5f9; border-color: #ebf5f9; color: #071c2e; }
-body:has(.ness-dark) main .btn-secondary { background: rgba(7, 28, 46, 0.45); border-color: #8ed1e6; color: #8ed1e6; }
-body:has(.ness-dark) main .btn-secondary:hover { background: #0a4a70; border-color: #8ed1e6; color: #ebf5f9; }
-
-/* Night-ice boxes: dark glass with a sky rim */
-body:has(.ness-dark) main .surface {
-  background: linear-gradient(145deg, rgba(10, 74, 112, 0.42) 0%, rgba(7, 28, 46, 0.55) 60%, rgba(10, 74, 112, 0.38) 100%);
-  border: 1px solid rgba(142, 209, 230, 0.4);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(142, 209, 230, 0.25);
-  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+body:has(.home-bg) main .photo-slot { border-color: rgba(160, 190, 215, 0.45); }
+@media (prefers-reduced-transparency: reduce) {
+  body:has(.home-bg) main :is(.surface, .photo-slot, .hub-card) { background: #0a161d; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body:has(.ness-dark) main .surface { background: rgba(7, 28, 46, 0.9); }
+body:has(.home-bg) .site-header { --header-glass: rgba(10, 23, 30, 0.82); --header-menu: rgba(10, 23, 30, 0.5); --header-solid: #0a161d; }
+body:has(.home-bg) .site-footer { background: rgba(10, 23, 30, 0.6); }
+@media (prefers-reduced-transparency: reduce) { body:has(.home-bg) .site-footer { background: #0a161d; } }
+/* Site-wide since 27 Nov 2026 (every page but the NESS X section): page heroes drop their own navy sky
+   so the backdrop shows through; on the homepage the drawn star dots step aside for the photo's real ones. */
+body:has(.home-bg) .sky { background: transparent; }
+body:has(.home-bg:not(.site-tint)) .sky .stars { display: none; }
+/* Other pages: the homepage's dark blue-green veil colour as a plain backdrop, no photo. */
+.home-bg.site-tint { background: linear-gradient(180deg, #0f222a 0%, #0c1b23 45%, #0a161d 100%); }
+
+/* Homepage photos (27 Nov 2026): the club group shot in the hero at its own shape, and the two
+   "One club. Two worlds." pictures cropped to the same 4:3 frame so the pair lines up. */
+.home-photo { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid rgba(160, 190, 215, 0.22); background: #0a161d; }
+.world-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; border: 1px solid rgba(160, 190, 215, 0.22); background: #0a161d; }
+/* Captions under the homepage photos (Mahmud, 27 Nov 2026). */
+.photo-figure { margin: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.photo-figure figcaption { font-size: 0.875rem; color: var(--haze); }
+
+/* ===== Merch page (ndesc.com/merch, 26 Dec 2026) =====
+   Option C, the star map story (Mahmud, 26 Dec 2026): the 1992 star map draws itself, the hoodie
+   turns around as you scroll with close-ups popping out, and a pre-order bar with sizes stays at
+   the bottom. Bold motion (rion-motion-core and -web). Navy #151E35 and sand #D9C3AB from the
+   hoodie poster, Montserrat caps, four-point sparkles. Reduced motion: everything still, short fades. */
+.merch-bg {
+  position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(56rem 38rem at 50% 22%, rgba(48, 66, 108, 0.5), transparent 70%),
+    radial-gradient(50rem 36rem at 8% 96%, rgba(40, 56, 94, 0.4), transparent 70%),
+    #151e35;
+  transform: translateZ(0); contain: strict;
+}
+html:has(.merch-bg) { background: #151e35; }
+body:has(.merch-bg) { background: transparent; }
+body:has(.merch-bg) main,
+body:has(.merch-bg) .site-footer {
+  --m-sand: #d9c3ab; --m-sand-light: #ece0cf; --m-ink: #151e35; --m-raised: rgba(28, 40, 71, 0.72);
+  --m-white: #ffffff; /* headings: white and beige together (Mahmud, 26 Dec 2026) */
+  --starlight: #eef1f6; /* body text on navy */
+  --haze: #c3cad6; /* muted text on navy, 9.6:1 */
+  --sprout: #d9c3ab; /* links, focus */
+  --sprout-light: #ece0cf;
+  --line: rgba(217, 195, 171, 0.22);
+}
+body:has(.merch-bg) .site-header { --header-glass: rgba(21, 30, 53, 0.84); --header-menu: rgba(21, 30, 53, 0.55); --header-solid: #151e35; }
+body:has(.merch-bg) .site-footer { background: rgba(16, 23, 42, 0.7); padding-bottom: 6.5rem; }
+@media (prefers-reduced-transparency: reduce) { body:has(.merch-bg) .site-footer { background: #10172a; } }
+body:has(.merch-bg) main { font-family: "Montserrat", system-ui, sans-serif; font-weight: 600; }
+body:has(.merch-bg) main :is(.btn, button, table) { font-family: inherit; }
+
+.merch-kicker { margin: 0; color: var(--m-sand); font-weight: 800; font-size: 0.875rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.merch-h2 { margin: 0; font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(1.5rem, 3.2vw, 2.25rem); line-height: 1.12; color: var(--m-white); }
+.merch-muted { color: var(--haze); }
+.merch-title { margin: 0; font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; text-transform: uppercase; color: var(--m-sand); font-size: clamp(3.25rem, 8vw, 5rem); line-height: 0.92; letter-spacing: 0.01em; }
+.merch-title span { display: block; font-size: 0.36em; letter-spacing: 0.06em; color: var(--m-white); margin-bottom: 0.18em; }
+.merch-tag { background: var(--m-sand); color: var(--m-ink); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.4rem 0.9rem; border-radius: 4px; font-size: 1rem; }
+.merch-stock { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 1.125rem; color: var(--m-white); }
+.merch-btn { background: var(--m-sand); border-color: var(--m-sand); color: var(--m-ink); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding-inline: var(--s6); }
+.merch-btn:hover { background: var(--m-sand-light); border-color: var(--m-sand-light); color: var(--m-ink); }
+.merch-sparkle { position: absolute; fill: var(--m-sand, #d9c3ab); }
+@keyframes merch-twinkle { 0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); } 50% { opacity: 0.4; transform: scale(0.72) rotate(20deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .merch-sparkle { animation: merch-twinkle 3.2s ease-in-out infinite; transform-origin: center; }
+  .merch-sparkle.s2, .merch-sparkle.c2 { animation-delay: 1.1s; }
+  .merch-sparkle.s3 { animation-delay: 0.5s; }
+  .merch-sparkle.s4 { animation-delay: 1.8s; }
+}
+
+/* 1. Opening: the star map draws itself. Lines trace from the centre outwards (each path's --d),
+   the ring draws round from the top, then the real artwork fades in over the lines so the
+   end state is the exact print. Without the `motion` class the artwork simply shows. */
+.mhero { min-height: calc(100svh - 4.5rem); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); padding-block: var(--s4) 6rem; }
+.mhero-map { position: relative; width: min(26rem, 74vw, 38svh); aspect-ratio: 1; margin-bottom: var(--s2); }
+.mmap, .mmap-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mmap { overflow: visible; opacity: 0; }
+.mmap-ring, .mmap-lines path { fill: none; stroke: var(--m-sand); stroke-linecap: round; stroke-linejoin: round; }
+.mmap-ring { stroke-width: 15; }
+.mmap-lines path { stroke-width: 8.5; }
+.mhero-map .s1 { left: -14%; top: 8%; }
+.mhero-map .s2 { left: -4%; top: -4%; }
+.mhero-map .s3 { right: -12%; bottom: 14%; }
+.mhero-map .s4 { right: -3%; bottom: 3%; }
+.mhero-date { margin: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.875rem; color: var(--m-sand); }
+.mhero-k { margin-top: var(--s4); }
+.mhero-lead { margin: 0; max-width: 34ch; color: var(--starlight); font-size: 1.0625rem; line-height: 1.55; }
+.mhero-tags { margin: var(--s2) 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); }
+.mhero-cue { margin-top: var(--s4); display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--haze); font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; min-height: 44px; justify-content: center; }
+.mhero-cue:hover { color: var(--m-sand); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.motion .mmap { opacity: 1; animation: mmap-out 0.6s ease 2.5s forwards; }
+  html.motion .mmap-ring { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mmap-draw 1.7s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards; transform-origin: 50% 50%; transform: rotate(-90deg); }
+  html.motion .mmap-lines path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mmap-draw 0.7s cubic-bezier(0.33, 1, 0.68, 1) var(--d, 0.3s) forwards; }
+  html.motion .mmap-art { opacity: 0; animation: mfade-in 0.6s ease 2.3s forwards; }
+  html.motion .mhero-map { animation: mmap-settle 2.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  html.motion :is(.mhero-date, .mhero-k, .mhero-t, .mhero-lead, .mhero-tags, .mhero-cue) { opacity: 0; animation: mrise 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  html.motion .mhero-date { animation-delay: 1.5s; }
+  html.motion .mhero-k { animation-delay: 1.2s; }
+  html.motion .mhero-t { animation-delay: 1.32s; }
+  html.motion .mhero-lead { animation-delay: 1.5s; }
+  html.motion .mhero-tags { animation-delay: 1.68s; }
+  html.motion .mhero-cue { animation-delay: 2.4s; }
+  html.motion .mhero-cue svg { animation: mcue 1.8s ease-in-out 3.2s infinite; }
+  html.motion .mhero-map .merch-sparkle { opacity: 0; animation: mpop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.9s forwards, merch-twinkle 3.2s ease-in-out 2.6s infinite; }
+}
+@keyframes mmap-draw { to { stroke-dashoffset: 0; } }
+@keyframes mmap-out { to { opacity: 0; } }
+@keyframes mfade-in { to { opacity: 1; } }
+@keyframes mmap-settle { from { transform: scale(0.92) rotate(-8deg); } to { transform: none; } }
+@keyframes mrise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes mpop { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
+@keyframes mcue { 0%, 100% { transform: none; } 50% { transform: translateY(6px); } }
+
+/* 2. The story: the hoodie stays put while steps scroll past. Back to front is a turn (rotateY
+   through 90deg: the leaving side turns away, then the new side turns in); close-ups pop out of
+   the front in a round loupe with a line drawn from the spot they show. */
+.mstory { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--s7); width: min(var(--wrap), 100% - 2 * var(--s5)); margin-inline: auto; }
+.mstory-stage { position: sticky; top: 4.5rem; height: calc(100svh - 11rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); }
+.mstory-box { position: relative; width: min(100%, calc((100svh - 14rem) * 0.825)); aspect-ratio: 1000 / 1212; perspective: 1400px; }
+.mframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transform: rotateY(90deg) scale(0.92); backface-visibility: hidden; filter: drop-shadow(0 26px 40px rgba(4, 8, 20, 0.55)); transition: transform 0.42s cubic-bezier(0.55, 0, 1, 0.45), opacity 0.2s ease 0.22s; }
+.mframe.on { opacity: 1; transform: none; transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s, opacity 0.2s ease 0.4s; }
+.mframe-back { transform-origin: 50% 50%; }
+.mstory-box[data-zoomed] .mframe.on { opacity: 0.72; transform: scale(0.96); transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.mloupe { position: absolute; inset: 0; pointer-events: none; }
+.mloupe-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mloupe-line path { fill: none; stroke: var(--m-sand); stroke-width: 0.45; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s ease; }
+.mloupe-line circle { fill: var(--m-sand); transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform 0.2s ease; }
+.mloupe img { position: absolute; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 3px solid var(--m-sand-light); background: var(--m-sand); box-shadow: 0 18px 40px rgba(4, 8, 20, 0.55); opacity: 0; transform: scale(0.3); transition: transform 0.25s ease, opacity 0.2s ease; }
+.mloupe.on .mloupe-line circle { transform: scale(1); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s; }
+.mloupe.on .mloupe-line path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.45s cubic-bezier(0.33, 1, 0.68, 1) 0.3s; }
+.mloupe.on img { opacity: 1; transform: none; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s, opacity 0.25s ease 0.6s; }
+.mstory-box { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.mstory-nav { display: flex; align-items: center; gap: var(--s2); }
+.mstory-arrow { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.4); background: transparent; color: var(--m-white); cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.1s ease-out; }
+.mstory-arrow:hover:not(:disabled) { background: rgba(217, 195, 171, 0.12); }
+.mstory-arrow:active:not(:disabled) { transform: scale(0.92); }
+.mstory-arrow:disabled { opacity: 0.3; cursor: default; }
+.mstory-arrow:focus-visible, .mstory-dots button:focus-visible { outline: 3px solid var(--m-sand-light); outline-offset: 2px; }
+.mstory-dots { display: flex; }
+.mstory-dots button { display: grid; place-items: center; min-width: 22px; height: 40px; padding: 0 3px; border: 0; background: none; cursor: pointer; }
+.mstory-dots span { width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.3); transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease; }
+.mstory-dots button.on span { width: 26px; background: var(--m-sand); }
+.mstory-steps { list-style: none; margin: 0; padding: 18vh 0 30vh; }
+.mstory-step { min-height: 78svh; display: flex; align-items: center; }
+.mstory-card { width: 100%; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s6); border-radius: 18px; background: var(--m-raised); border: 1px solid var(--line); transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+/* Dimming waits for the motion class, so without JavaScript every card stays readable. */
+html.motion .mstory-card { opacity: 0.3; transform: translateY(24px) scale(0.97); }
+html.motion .mstory-step.on .mstory-card { opacity: 1; transform: none; }
+.mstory-card h3 { margin: 0; font-size: clamp(1.5rem, 2.8vw, 2.125rem); line-height: 1.1; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; color: var(--m-white); }
+.mstory-card p { margin: 0; font-size: 1.0625rem; line-height: 1.6; }
+.mstory-card p.merch-kicker { font-size: 0.8125rem; }
+.mstory-note { color: var(--m-sand); font-weight: 800; letter-spacing: 0.08em; font-size: 0.875rem !important; }
+
+/* 1b. Parallax rise (preview, 27 Dec 2026, after the @edgedotdesign parallax reference):
+   the opening drifts up and fades (--h, set on .mhero), then the pinned stage shows three star
+   layers moving at different speeds while the hoodie climbs from the bottom edge, tilted, and turns
+   upright (--rise); the landing text fades in beside it (--text). Values come from MerchRise.tsx. */
+.mhero { transform: translate3d(0, calc(var(--h, 0) * -110px), 0) scale(calc(1 - var(--h, 0) * 0.06)); opacity: calc(1 - var(--h, 0) * 0.95); transform-origin: 50% 30%; will-change: transform, opacity; }
+.mrise { position: relative; height: 270svh; }
+.mrise-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.mrise-layer { position: absolute; left: 0; right: 0; top: -10%; width: 100%; height: 135%; pointer-events: none; will-change: transform; }
+.mrise-far { transform: translate3d(0, calc(var(--p, 0) * -4%), 0); }
+.mrise-mid { transform: translate3d(0, calc(var(--p, 0) * -12%), 0); }
+.mrise-near { transform: translate3d(0, calc(var(--p, 0) * -24%), 0); opacity: 0.9; }
+.mrise-map path { fill: none; stroke: #d9c3ab; stroke-width: 7; stroke-linecap: round; opacity: 0.13; }
+.mrise-map { transform-box: fill-box; }
+.mrise-grid { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: var(--s7); }
+.mrise-copy { display: flex; flex-direction: column; gap: var(--s4); opacity: var(--text, 0); transform: translate3d(calc((1 - var(--text, 0)) * -40px), 0, 0); }
+.mrise-title { font-size: clamp(2rem, 4.4vw, 3.5rem); line-height: 1.02; }
+.mrise-lead { margin: 0; max-width: 32ch; font-size: 1.125rem; line-height: 1.6; color: var(--starlight); }
+.mrise-hoodie { position: relative; justify-self: center; width: min(34rem, 44vw); transform: translate3d(0, calc((1 - var(--rise, 0)) * 62svh), 0) rotate(calc((1 - var(--rise, 0)) * -24deg)) scale(calc(0.8 + var(--rise, 0) * 0.2)); will-change: transform; }
+.mrise-hoodie img { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 44px rgba(4, 8, 20, 0.6)); }
+.mrise-glow { position: absolute; left: 12%; right: 12%; bottom: -6%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, rgba(217, 195, 171, 0.32), rgba(217, 195, 171, 0)); opacity: var(--text, 0); transform: scaleX(calc(0.6 + var(--text, 0) * 0.4)); }
+@media (max-width: 900px) {
+  /* Lighter on phones: shorter scroll, smaller moves, hoodie above the text. */
+  .mrise { height: 220svh; }
+  .mrise-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; align-content: center; gap: var(--s4); padding-block: 4.5rem 5.5rem; text-align: center; }
+  .mrise-hoodie { grid-row: 1; align-self: end; width: min(82vw, 46svh * 1.1); transform: translate3d(0, calc((1 - var(--rise, 0)) * 60svh), 0) rotate(calc((1 - var(--rise, 0)) * -16deg)) scale(calc(0.86 + var(--rise, 0) * 0.14)); }
+  .mrise-copy { grid-row: 2; align-items: center; transform: translate3d(0, calc((1 - var(--text, 0)) * 24px), 0); }
+  .mrise-title { font-size: clamp(1.625rem, 7.4vw, 2.25rem); }
+  .mrise-lead { font-size: 1rem; }
+  .mrise-far { transform: translate3d(0, calc(var(--p, 0) * -2%), 0); }
+  .mrise-mid { transform: translate3d(0, calc(var(--p, 0) * -6%), 0); }
+  .mrise-near { transform: translate3d(0, calc(var(--p, 0) * -12%), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mhero { transform: none; opacity: 1; }
+  .mrise { height: auto; }
+  .mrise-stage { position: relative; height: auto; min-height: 100svh; }
+  .mrise-layer, .mrise-hoodie, .mrise-copy { transform: none; opacity: 1; }
+  .mrise-glow { opacity: 1; transform: none; }
+}
+
+/* 3. Pre-order bar with sizes: fixed at the bottom, slides up once the map has drawn. */
+.mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(16, 23, 42, 0.86); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-top: 1px solid rgba(217, 195, 171, 0.25); padding-bottom: env(safe-area-inset-bottom); }
+.mbar-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s5); padding-block: var(--s3); }
+.mbar-price { margin: 0; display: flex; flex-direction: column; line-height: 1.1; }
+.mbar-price strong { font-size: 1.5rem; font-weight: 800; color: var(--m-sand); }
+.mbar-price span { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--haze); }
+.mbar-go { white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  html.motion .mbar { animation: mbar-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 2.2s both; }
+}
+@keyframes mbar-in { from { transform: translateY(110%); } to { transform: none; } }
+.mbar { transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease; }
+.mbar.is-away { transform: translateY(110%); opacity: 0; pointer-events: none; animation: none; }
+@keyframes mpress { 0% { transform: scale(0.9); } 100% { transform: none; } }
+
+/* 4. The rest: size chart, who can order, how to pre-order, last call. */
+.merch-section { padding-block: var(--s7); display: flex; flex-direction: column; gap: var(--s5); }
+.merch-price { margin: var(--s2) 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s3); }
+.merch-price strong { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; color: var(--m-white); line-height: 1; }
+.merch-price span { color: var(--haze); font-size: 0.9375rem; }
+.merch-price-center { justify-content: center; }
+.merch-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--m-raised); }
+.merch-table { width: 100%; border-collapse: collapse; min-width: 19rem; font-variant-numeric: tabular-nums; }
+.merch-table th, .merch-table td { padding: var(--s4); border-top: 1px solid var(--line); text-align: center; }
+.merch-table thead th { border-top: 0; background: var(--m-sand); color: var(--m-ink); font-weight: 800; letter-spacing: 0.06em; font-size: 1.0625rem; }
+.merch-table tbody th, .merch-table thead th:first-child { text-align: left; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.875rem; }
+.merch-table tbody th { color: var(--m-sand); }
+.merch-table td { font-size: 1.25rem; font-weight: 800; color: var(--m-white); }
+.merch-order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+.merch-card { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s6); border-radius: 18px; background: var(--m-raised); border: 1px solid var(--line); }
+.merch-card .merch-h2 { font-size: clamp(1.25rem, 2.4vw, 1.625rem); }
+.merch-who { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
+.merch-who li { display: flex; flex-direction: column; gap: 2px; padding-left: var(--s4); border-left: 3px solid var(--m-sand); }
+.merch-who strong { color: var(--m-white); font-weight: 800; }
+.merch-who span { color: var(--haze); }
+.merch-steps { margin: 0; padding: 0; list-style: none; counter-reset: mstep; display: flex; flex-direction: column; gap: var(--s4); }
+.merch-steps li { counter-increment: mstep; display: grid; grid-template-columns: 2rem 1fr; gap: var(--s3); align-items: start; }
+.merch-steps li::before { content: counter(mstep); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--m-sand); color: var(--m-ink); font-weight: 800; }
+.merch-cta { position: relative; display: flex; flex-direction: column; gap: var(--s5); align-items: center; text-align: center; padding: var(--s8) var(--s5); border-radius: 24px; background: var(--m-raised); border: 1px solid var(--line); }
+.merch-cta .c1 { left: 8%; top: 18%; }
+.merch-cta .c2 { left: 13%; top: 34%; }
+.merch-follow { display: flex; flex-direction: column; align-items: center; gap: var(--s2); margin-top: var(--s3); }
+.merch-follow p { margin: 0; }
+.merch-follow .contact-link { color: var(--m-white); }
+.merch-follow .contact-link .contact-icon { color: var(--m-sand); }
+.merch-contact { color: var(--m-sand); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.875rem; }
+.merch-follow .contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s5); }
+
+@media (max-width: 900px) {
+  /* Phones (Mahmud, 26 Dec 2026): the hoodie keeps the top 2/5 of the screen on a solid band.
+     Text cards rise from the bottom of the screen and slide away underneath the hoodie, never
+     over it. The page backdrop goes flat here so the band blends in. */
+  .merch-bg { background: #151e35; }
+  .mstory { grid-template-columns: minmax(0, 1fr); gap: 0; width: 100%; }
+  .mstory-stage, .mstory-steps { grid-area: 1 / 1; }
+  .mstory-stage { top: 0; height: 40svh; z-index: 3; gap: 0; justify-content: flex-end; padding-bottom: 0.25rem; background: linear-gradient(#151e35 0 calc(100% - 1.25rem), rgba(21, 30, 53, 0)); }
+  .mstory-box { width: min(100% - 2rem, calc((40svh - 3.25rem) * 0.825)); }
+  .mstory-steps { position: relative; z-index: 1; padding: 44svh var(--s5) 12svh; }
+  .mstory-step { min-height: 56svh; align-items: flex-start; }
+  .mstory-card { background: #1c2847; padding: var(--s5); width: 100%; }
+  html.motion .mstory-card { opacity: 0.5; transform: none; }
+  html.motion .mstory-step.on .mstory-card { opacity: 1; }
+  /* Phones (Mahmud, 26 Dec 2026): a slim bar with just the Pre-order button, full width. */
+  .mbar-in { grid-template-columns: 1fr; gap: var(--s2); padding-block: 0.4rem; }
+  .mbar-price { display: none; }
+  .mbar-go { width: 100%; min-height: 40px; padding-inline: var(--s4); font-size: 0.875rem; letter-spacing: 0.05em; }
+  body:has(.merch-bg) .site-footer { padding-bottom: 4.5rem; }
+  .merch-order { grid-template-columns: 1fr; }
+  .merch-cta { padding: var(--s7) var(--s4); }
+  .merch-cta .c1, .merch-cta .c2 { display: none; }
+  .merch-table th, .merch-table td { padding: var(--s3) var(--s2); }
+  .merch-table tbody th, .merch-table thead th:first-child { padding-left: var(--s3); font-size: 0.75rem; }
+  .merch-table td { font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mframe, .mframe.on, .mstory-box[data-zoomed] .mframe.on { transform: none; transition: opacity 0.25s ease; }
+  .mloupe img, .mloupe.on img, .mloupe-line circle, .mloupe.on .mloupe-line circle { transform: none; transition: opacity 0.25s ease; }
+  .mloupe-line path { stroke-dashoffset: 0; opacity: 0; transition: opacity 0.25s ease; }
+  .mloupe.on .mloupe-line path { opacity: 1; }
+  .mloupe-line circle { opacity: 0; }
+  .mloupe.on .mloupe-line circle { opacity: 1; }
+  html.motion .mstory-card, html.motion .mstory-step.on .mstory-card { transform: none; transition: opacity 0.25s ease; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  body:has(.ness-dark) main .surface { background: #0b2a44; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .mbar { background: #10172a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .merch-card, .merch-cta, .merch-table-wrap, .mstory-card { background: #1c2847; }
 }
-body:has(.ness-dark) .todo { color: #8ed1e6; border-bottom-color: #8ed1e6; }
-body:has(.ness-dark) .skip-link { background: #8ed1e6; color: #071c2e; }
-
-/* Header: night glass with ice text */
-body:has(.ness-dark) .site-header {
-  --starlight: #ebf5f9;
-  --haze: #ebf5f9;
-  --sprout: #8ed1e6;
-  --sprout-light: #ebf5f9;
-  --line: rgba(142, 209, 230, 0.35);
-  --edge: rgba(142, 209, 230, 0.35);
-  --night: #071c2e;
-  --header-glass: rgba(7, 28, 46, 0.78);
-  --header-menu: rgba(7, 28, 46, 0.6);
-  --header-solid: #071c2e;
-  --header-shadow: rgba(142, 209, 230, 0.12);
-}
-@media (max-width: 1160px) {
-  body:has(.ness-dark) .site-header { --header-bar-solid: #071c2e; }
-}
-
-/* Footer and its map */
-body:has(.ness-dark) .site-footer { background: rgba(7, 28, 46, 0.6); border-top-color: rgba(142, 209, 230, 0.35); }
-@media (prefers-reduced-transparency: reduce) {
-  body:has(.ness-dark) .site-footer { background: #071c2e; }
-}
-body:has(.ness-dark) .footer-map { background: #071c2e; border-color: rgba(142, 209, 230, 0.35); }
-body:has(.ness-dark) .footer-map iframe { filter: invert(0.9) hue-rotate(180deg) brightness(0.9) contrast(0.95); }
-body:has(.ness-dark) .footer-grid a.footer-map-open { background: #071c2e; color: #8ed1e6; border: 1px solid rgba(142, 209, 230, 0.4); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
-body:has(.ness-dark) .footer-grid a.footer-map-open:hover { background: #0a4a70; color: #ebf5f9; }
-
-/* ---------------------------------------------------------------------------------------------
-   NESS X half light, half dark (Mahmud, 25 Nov 2026), so it no longer looks like Photosphere.
-   The frame stays night (picture veil, header, footer, section titles); every box turns into a
-   light ice card with night text. Photosphere keeps dark boxes on dark.
-   Contrast: #071c2e on #ebf5f9 16:1, #0a4a70 on #ebf5f9 8.5:1, #ebf5f9 on #0a4a70 8.5:1.
-   --------------------------------------------------------------------------------------------- */
-body:has(.ness-dark) main .surface {
-  --starlight: #071c2e;
-  --haze: #2c5873;
-  --sprout: #0a4a70;
-  --sprout-light: #071c2e;
-  --line: rgba(10, 74, 112, 0.22);
-  --edge: rgba(10, 74, 112, 0.45);
-  color: #071c2e;
-  color-scheme: light;
-  background: linear-gradient(145deg, rgba(240, 248, 251, 0.9) 0%, rgba(214, 238, 246, 0.84) 60%, rgba(235, 245, 249, 0.9) 100%);
-  border: 1px solid rgba(142, 209, 230, 0.95);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body:has(.ness-dark) main .surface { background: #e6f3f8; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  body:has(.ness-dark) main .surface { background: #ebf5f9; }
-}
-body:has(.ness-dark) main .surface a:hover { color: #071c2e; text-decoration-color: #0a4a70; }
-body:has(.ness-dark) main .surface :focus-visible { outline-color: #0a4a70; }
-body:has(.ness-dark) main .surface .btn { background: #0a4a70; border-color: #0a4a70; color: #ebf5f9; }
-body:has(.ness-dark) main .surface .btn:hover { background: #071c2e; border-color: #071c2e; color: #ebf5f9; }
-body:has(.ness-dark) main .surface .btn-secondary { background: transparent; border-color: #0a4a70; color: #0a4a70; }
-body:has(.ness-dark) main .surface .btn-secondary:hover { background: #0a4a70; border-color: #0a4a70; color: #ebf5f9; }

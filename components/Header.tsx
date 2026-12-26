@@ -11,6 +11,8 @@ import IceButton from "./IceButton";
 // Gallery and Resources left the header on 20 Nov 2026 (the pages still exist).
 // News was taken off the site on 23 Nov 2026. Events moved into Explore on 23 Nov 2026 (the page stays).
 const navItems = [
+  // Home always in the header (Mahmud, 27 Nov 2026).
+  { key: "home", to: "/" },
   { key: "nessX", to: "/ness" },
   { key: "photosphere", to: "/ness/photosphere" },
   { key: "explore", to: "/explore" },
@@ -130,7 +132,8 @@ export default function Header({ lang }: { lang: Locale }) {
 
         <nav aria-label={ui.mainNav} className="main-nav" id="main-nav" data-open={open}>
           <ul>
-            {navItems.map((item) => (
+            {/* Home is hidden while on the homepage itself (Mahmud, 27 Nov 2026). */}
+            {navItems.filter((item) => !(item.to === "/" && sub === "/")).map((item) => (
               <li key={item.key}>
                 <Link href={path(lang, item.to)} aria-current={isActive(item.to) ? "page" : undefined}>
                   {ui.nav[item.key]}

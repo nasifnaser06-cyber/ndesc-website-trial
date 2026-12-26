@@ -56,7 +56,7 @@ export default async function Ness() {
     <>
       {/* Page background (trial, 20 Nov 2026): polar bears under the aurora, behind a white veil; the page uses dark text. */}
       <div
-        className="ness-bg ness-three ness-dark bg-drift"
+        className="ness-bg ness-three bg-drift"
         aria-hidden="true"
         style={{
           ["--bg-lg" as string]: `url("${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ness/ness-bg-2400.webp")`,
@@ -66,37 +66,36 @@ export default async function Ness() {
       <BgDrift />
       <section className="sky sky-clear" aria-labelledby="ness-h1">
         <Stars />
-        <div className="wrap sky-inner" style={{ paddingBlock: "var(--s8) var(--s7)" }}>
+        <div className="wrap sky-inner" style={{ paddingBlock: "var(--s8) var(--s5)" }}>
           <div className="sky-copy">
             <h1 id="ness-h1" className="ness-logo-h1">
-              {/* The NESS snowflake logo (Mahmud, 25 Nov 2026) stands in for the "NESS X" heading;
+              {/* The NESS snowflake logo with its title beside it (Mahmud, 27 Nov 2026) stands in for the "NESS X" heading;
                   its alt text is the heading's name. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ness/nessx-snowflake-360.webp`}
-                srcSet={[180, 360, 540].map((h) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ness/nessx-snowflake-${h}.webp ${h / 180}x`).join(", ")}
-                alt={nessx.name}
-                width={180}
-                height={180}
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ness/nessx-lockup-960.webp`}
+                srcSet={[480, 960, 1440].map((w) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ness/nessx-lockup-${w}.webp ${w}w`).join(", ")}
+                sizes="(min-width: 1000px) 460px, 310px"
+                alt={`${nessx.name}: 10th National Earth and Space Summit 2027`}
+                width={460}
+                height={135}
                 fetchPriority="high"
               />
             </h1>
-            {/* Logo first, its line underneath (Mahmud, 23 Nov 2026). */}
-            <p className="label logo-caption">{nessx.fullName}</p>
             <p>{nessx.intro}</p>
-            <dl className="facts">
-              <div><dt>{ui.dates}</dt><dd>{formatDateRange(ness.start, ness.end, lang, "long")}</dd></div>
-              <div><dt>{ui.venue}</dt><dd>{"Notre Dame College, Motijheel, Dhaka"}</dd></div>
-            </dl>
-            <div className="actions">
+            <div className="actions ness-hero-actions">
               <RegisterButton lang={lang}>{"Register now"}</RegisterButton>
               <a className="btn btn-secondary" href="#segments">{"See all segments"}</a>
             </div>
+            <dl className="facts ness-hero-facts">
+              <div><dt>{ui.dates}</dt><dd>{formatDateRange(ness.start, ness.end, lang, "long")}</dd></div>
+              <div><dt>{ui.venue}</dt><dd>{"Notre Dame College, Motijheel, Dhaka"}</dd></div>
+            </dl>
           </div>
         </div>
       </section>
 
-      <div className="wrap" style={{ display: "flex", flexDirection: "column", gap: "var(--s9)", paddingTop: "var(--s8)" }}>
+      <div className="wrap" style={{ display: "flex", flexDirection: "column", gap: "var(--s9)", paddingTop: "var(--s5)" }}>
         <section aria-labelledby="passes-h">
           <h2 id="passes-h" style={{ marginBottom: "var(--s5)" }}>{"Passes"}</h2>
           <div className="cards-3">
@@ -195,19 +194,6 @@ export default async function Ness() {
         </section>
         )}
 
-        <section id="exhibit" className="surface panel-band" aria-labelledby="exh">
-          <div>
-            <p className="label">{"For External Organizations"}</p>
-            <h2 id="exh">{"Showcase Your Project or Organization at NESS"}</h2>
-            <p className="muted">
-              {"Academic institutions, research teams, external student clubs and companies can book an exhibition stall on our event premises and partner with NESS to showcase their projects, products, programs and innovations or host dedicated seminars and workshops for thousands of attending students and families."}
-            </p>
-          </div>
-          <div className="actions">
-            <Link className="btn btn-secondary" href={path(lang, "/contact")}>{"Contact for Exhibition"}</Link>
-          </div>
-        </section>
-
         <section id="campus-ambassadors" className="surface panel-band" aria-labelledby="ca-h">
           <div>
             <p className="label">{campusAmbassadors.label}</p>
@@ -219,7 +205,20 @@ export default async function Ness() {
             <p className="small muted"><strong>{"Campus Ambassador protocol: "}</strong>{campusAmbassadors.protocol}</p>
           </div>
           <div className="actions">
-            <FormButton href={campusAmbassadors.applyUrl} lang={lang} secondary>{"Apply as a Campus Ambassador"}</FormButton>
+            <FormButton href={campusAmbassadors.applyUrl} lang={lang} secondary>{"Apply"}</FormButton>
+          </div>
+        </section>
+
+        <section id="exhibit" className="surface panel-band" aria-labelledby="exh">
+          <div>
+            <p className="label">{"For External Organizations"}</p>
+            <h2 id="exh">{"Showcase Your Project or Organization at NESS"}</h2>
+            <p className="muted">
+              {"Academic institutions, research teams, external student clubs and companies can book an exhibition stall on our event premises and partner with NESS to showcase their projects, products, programs and innovations or host dedicated seminars and workshops for thousands of attending students and families."}
+            </p>
+          </div>
+          <div className="actions">
+            <Link className="btn btn-secondary" href={path(lang, "/contact")}>{"Contact for Exhibition"}</Link>
           </div>
         </section>
 

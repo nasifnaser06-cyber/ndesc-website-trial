@@ -51,8 +51,7 @@ export const site = {
     /** true: the Register page shows "Registration is paused" and nothing on it can be typed in or sent
         (Mahmud, 23 Nov 2026). Set back to false to reopen. */
     paused: true,
-    // Trial copy: disconnected so test sign-ups never reach the real registration sheet.
-    endpoint: null as string | null,
+    endpoint: null as string | null, // Trial copy: disconnected so test sign-ups never reach the real sheet.
     trial: false,
     bkash: "[club bKash number]",
     nagad: null as string | null,
