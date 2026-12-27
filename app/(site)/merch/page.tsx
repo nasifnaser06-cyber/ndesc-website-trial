@@ -7,6 +7,8 @@ import { starMapLines, starMapRing, starMapSize } from "@/content/merchStarMap";
 import { ContactLink, ExternalLink } from "@/components/bits";
 import MerchShow from "@/components/MerchShow";
 import MerchBar from "@/components/MerchBar";
+import MerchGallery from "@/components/MerchGallery";
+import MerchBear from "@/components/MerchBear";
 
 // ndesc.com/merch: the NDESC Exclusive Hoodie pre-order page.
 // Option C, the star map story (Mahmud, 26 Dec 2026): the 1992 star map draws itself, the hoodie
@@ -117,10 +119,7 @@ export default async function Merch() {
         <div className="mhero-tags">
           <ExternalLink className="btn merch-btn" href={merchFormLink()} lang={lang}>Pre-order now</ExternalLink>
         </div>
-        <a className="mhero-cue" href="#story">
-          See the hoodie
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-        </a>
+        <MerchGallery />
       </div>
 
       <MerchShow
@@ -187,6 +186,8 @@ export default async function Merch() {
       </section>
 
       <section className="wrap merch-section" aria-labelledby="h-cta">
+        <div className="merch-cta-zone">
+        <MerchBear />
         <div className="merch-cta">
           <Sparkle className="c1" size={30} />
           <Sparkle className="c2" size={18} />
@@ -203,6 +204,7 @@ export default async function Merch() {
               <li><ContactLink kind="instagram" value={site.social.instagram} lang={lang} /></li>
             </ul>
           </div>
+        </div>
         </div>
       </section>
 

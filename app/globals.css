@@ -1728,11 +1728,10 @@ body:has(.merch-bg) main :is(.btn, button, table) { font-family: inherit; }
 .mshow-flip { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .mshow-shadow { position: absolute; left: 4%; right: 4%; top: 16%; bottom: -5%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(4, 8, 20, 0.62), rgba(4, 8, 20, 0.34) 52%, rgba(4, 8, 20, 0) 100%); }
-.mshow-face { position: absolute; inset: 0; }
+.mshow-face { position: absolute; inset: 0; transform-origin: 50% 55%; }
 .mshow-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 /* The turn is a scroll-scrubbed image sequence on a canvas between the real back and front
    pictures. Without the show only the back is drawn. */
-.mshow-seq { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 .mshow-front { display: none; }
 .mshow-lines { display: none; }
 .mshow-callouts { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--s4); width: min(var(--wrap), 100%); }
@@ -1743,19 +1742,16 @@ body:has(.merch-bg) main :is(.btn, button, table) { font-family: inherit; }
 .mshow-note { color: var(--m-sand); font-weight: 800; letter-spacing: 0.08em; font-size: 0.8125rem !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  html.motion .mshow { height: 780svh; }
+  html.motion .mshow { height: 810svh; }
   html.motion .mshow-stage { position: sticky; top: 0; height: 100svh; display: block; padding: 0; }
   html.motion .mshow-cam { position: absolute; left: 0; top: 0; width: min(36rem, 40vw); will-change: transform, opacity; }
-  html.motion .mshow-seq, html.motion .mshow-front { display: block; opacity: 0; }
+  html.motion .mshow-front { display: block; opacity: 0; }
   html.motion .mshow-flip, html.motion .mrise-layer { will-change: transform; }
   html.motion .mshow:not([data-ready]) .mshow-cam { opacity: 0; }
   html.motion .mshow-lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
   html.motion .mshow-lines line { stroke-linecap: round; }
   html.motion .mshow-lines line.under { stroke: #0c1326; stroke-width: 5; opacity: 0.75; }
   html.motion .mshow-lines line.top { stroke: #ffffff; stroke-width: 2; }
-  html.motion .mshow-lines .ring { fill: none; }
-  html.motion .mshow-lines .ring.under { stroke: #0c1326; stroke-width: 5.5; opacity: 0.75; }
-  html.motion .mshow-lines .ring.top { stroke: #ffffff; stroke-width: 2.5; stroke-dasharray: 9 7; }
   html.motion .mshow-lines .dot.under { fill: #0c1326; opacity: 0.8; }
   html.motion .mshow-lines .dot.top { fill: #ffffff; }
   html.motion .mshow-copy, html.motion .mshow-box { position: absolute; z-index: 3; left: max(5vw, (100vw - var(--wrap)) / 2); top: 50%; width: min(26rem, 34vw); margin-top: -7rem; opacity: 0; text-align: left; align-items: flex-start; }
@@ -1764,7 +1760,7 @@ body:has(.merch-bg) main :is(.btn, button, table) { font-family: inherit; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 900px) {
   /* Phones: the hoodie sits in the upper part; text and boxes sit at the bottom, above the bar. */
-  html.motion .mshow { height: 780svh; }
+  html.motion .mshow { height: 810svh; }
   html.motion .mshow-cam { width: min(78vw, 40svh); }
   html.motion .mshow-copy, html.motion .mshow-box { left: var(--s4); right: var(--s4); width: auto; top: auto; bottom: calc(4.75rem + env(safe-area-inset-bottom)); margin-top: 0; }
   html.motion .mshow-copy { text-align: center; align-items: center; }
@@ -1858,3 +1854,71 @@ body:has(.merch-bg) main :is(.btn, button, table) { font-family: inherit; }
   .mbar { background: #10172a; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .merch-card, .merch-cta, .merch-table-wrap, .mstory-card { background: #1c2847; }
 }
+
+/* "See the hoodie" picture gallery (Mahmud, 27 Dec 2026): full screen, swipe left and right. */
+html.mgal-lock { overflow: hidden; }
+.mgal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #151e35; color: var(--starlight, #eef1f6); display: none; }
+.mgal[open] { display: flex; flex-direction: column; }
+.mgal::backdrop { background: rgba(10, 15, 30, 0.6); }
+.mgal-top { display: flex; align-items: center; justify-content: space-between; padding: max(env(safe-area-inset-top), 0.75rem) 1rem 0.25rem 1.25rem; }
+.mgal-count { margin: 0; font-size: 0.875rem; font-weight: 800; letter-spacing: 0.12em; color: var(--haze); font-variant-numeric: tabular-nums; }
+.mgal-close { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; }
+.mgal-close:active { transform: scale(0.97); }
+.mgal-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline: none; }
+.mgal-track::-webkit-scrollbar { display: none; }
+.mgal-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 0.5rem 1.25rem; min-width: 0; }
+.mgal-slide img { display: block; width: auto; height: auto; max-width: min(100%, 620px); max-height: calc(100% - 3rem); object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.mgal-slide.is-close img { max-width: min(100%, 480px); border-radius: 18px; }
+.mgal-slide figcaption { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--m-sand, #d9c3ab); text-align: center; }
+.mgal-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 0.5rem 1rem max(env(safe-area-inset-bottom), 1rem); }
+.mgal-arrow { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid rgba(217, 195, 171, 0.5); border-radius: 50%; background: transparent; color: var(--m-sand, #d9c3ab); cursor: pointer; }
+.mgal-arrow:disabled { opacity: 0.3; cursor: default; }
+.mgal-arrow:not(:disabled):active { transform: scale(0.97); }
+.mgal-dots { display: flex; }
+.mgal-dot { width: 28px; height: 44px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.mgal-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(217, 195, 171, 0.35); transition: background-color 0.2s, transform 0.2s; }
+.mgal-dot.is-on::after { background: var(--m-sand, #d9c3ab); transform: scale(1.25); }
+@media (hover: hover) and (pointer: fine) { .mgal-arrow:not(:disabled):hover, .mgal-close:hover { background: rgba(217, 195, 171, 0.14); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mgal[open] { animation: mgal-in 0.24s cubic-bezier(0.23, 1, 0.32, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .mgal[open] { animation: mgal-fade 0.15s ease-out; } }
+@keyframes mgal-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes mgal-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* The polar bear at the end (preview, 27 Dec 2026): ?bear=a|b|c|d. Phones: above the card.
+   Computers: beside the button, inside the card's right side. */
+.merch-cta-zone { position: relative; --bw: min(62vw, 300px); --bh: calc(var(--bw) * 1.4625); }
+.merch-cta-zone .merch-cta { z-index: 1; }
+.mbear { position: relative; z-index: 2; display: flex; justify-content: center; pointer-events: none; margin-bottom: calc(var(--bh) * -0.05); }
+.mbear img { display: block; width: var(--bw); height: auto; transform-origin: 50% 100%; }
+.mbear-shadow { position: absolute; left: 50%; bottom: 1%; width: calc(var(--bw) * 0.6); height: 22px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(4, 8, 20, 0.6), rgba(4, 8, 20, 0)); }
+/* B: behind the card, peeking over its top edge; the card goes solid so he can't show through */
+.mbear-b { z-index: 0; margin-bottom: calc(var(--bh) * -0.6); }
+.mbear-b .mbear-shadow { display: none; }
+.merch-cta-zone:has(.mbear-b) .merch-cta { background: #1c2847; }
+@media (prefers-reduced-motion: no-preference) {
+  .mbear-a img, .mbear-d img { opacity: 0; transform: translate3d(0, 34px, 0) scale(0.97); }
+  .mbear-a.is-in img, .mbear-d.is-in img { opacity: 1; transform: none; transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+  .mbear-a .mbear-shadow, .mbear-d .mbear-shadow { opacity: 0; }
+  .mbear-a.is-in .mbear-shadow, .mbear-d.is-in .mbear-shadow { opacity: 1; transition: opacity 0.9s ease-out 0.2s; }
+  .mbear-c img { opacity: 0; will-change: transform; }
+  .mbear-b img { will-change: transform; }
+  .mbear-d.is-in img { animation: mbear-sway 5s ease-in-out 1.2s infinite; }
+}
+@keyframes mbear-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-2.2deg); } 70% { transform: rotate(2.2deg); } }
+@keyframes mbear-hop { 0%, 100% { transform: none; } 40% { transform: translate3d(0, -16px, 0) rotate(-2deg); } 70% { transform: translate3d(0, 2px, 0); } }
+@media (min-width: 901px) {
+  .merch-cta-zone { --bw: 300px; }
+  .merch-cta-zone .merch-cta { padding-right: calc(var(--bw) + var(--s6)); }
+  .mbear { position: absolute; right: 2%; bottom: 18px; margin: 0; }
+  .mbear-b { bottom: auto; top: calc(var(--bh) * -0.4); right: 7%; }
+  .merch-cta-zone:has(.mbear-b) { margin-top: calc(var(--bh) * 0.4); }
+  .merch-cta-zone:has(.mbear-b) .merch-cta { padding-right: var(--s5); }
+  .mbear-d img { pointer-events: auto; }
+}
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mbear-d.is-in img:hover { animation: mbear-hop 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+.merch-cta-zone .merch-cta .c1, .merch-cta-zone .merch-cta .c2 { display: none; } /* the bear takes their place */
+@media (max-width: 900px) { .mbear-c { z-index: 0; } } /* phones: he rises from behind the card instead of across its text */
