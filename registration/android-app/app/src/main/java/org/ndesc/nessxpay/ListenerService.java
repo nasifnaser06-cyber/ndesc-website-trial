@@ -12,11 +12,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 /**
  * Keeps the app running with a small permanent notification. Phones (Tecno, Xiaomi and others)
  * do not stop an app that shows one, so payment SMS are seen the moment they arrive. While it
- * runs it also checks the inbox every minute for anything missed.
+ * runs it also checks the inbox every minute for anything missed. It keeps the processor awake (not the
+ * screen), because the one-minute timer stops when the phone sleeps. Keep the payment phone on a charger.
  */
 public class ListenerService extends Service {
     private static final String CHANNEL = "listening";
@@ -24,6 +26,7 @@ public class ListenerService extends Service {
     private static final long EVERY = 60_000;
     private HandlerThread thread;
     private Handler handler;
+    private PowerManager.WakeLock awake;
 
     private final Runnable check = new Runnable() {
         @Override public void run() {
@@ -52,32 +55,38 @@ public class ListenerService extends Service {
         thread = new HandlerThread("inbox-check");
         thread.start();
         handler = new Handler(thread.getLooper());
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (pm != null) {
+            awake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nessx:watching");
+            awake.setReferenceCounted(false);
+        }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Notification n = note();
+        Notification n = note(this);
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(NOTE_ID, n);
         Store s = new Store(this);
         if (!s.enabled() || !s.configured()) { stopSelf(); return START_NOT_STICKY; }
+        if (awake != null) awake.acquire();
         handler.removeCallbacks(check);
         handler.post(check);
         return START_STICKY;
     }
 
-    private Notification note() {
-        NotificationManager nm = getSystemService(NotificationManager.class);
+    static Notification note(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Watching for payments", NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             if (nm != null) nm.createNotificationChannel(ch);
-            b = new Notification.Builder(this, CHANNEL);
+            b = new Notification.Builder(c, CHANNEL);
         } else {
-            b = new Notification.Builder(this);
+            b = new Notification.Builder(c);
         }
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+        PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return b.setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setContentTitle("NESSX Trial is on")
@@ -91,6 +100,7 @@ public class ListenerService extends Service {
     public void onDestroy() {
         handler.removeCallbacks(check);
         thread.quitSafely();
+        if (awake != null && awake.isHeld()) awake.release();
         super.onDestroy();
     }
 

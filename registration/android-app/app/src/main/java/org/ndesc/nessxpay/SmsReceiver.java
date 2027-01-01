@@ -35,5 +35,7 @@ public class SmsReceiver extends BroadcastReceiver {
             long id = store.addIfNew(e.getKey(), text);
             if (id > 0) ForwardWorker.enqueue(c, id, e.getKey(), text);
         }
+        // If the phone stopped the watching service, a new SMS is a good moment to start it again.
+        ListenerService.start(c);
     }
 }

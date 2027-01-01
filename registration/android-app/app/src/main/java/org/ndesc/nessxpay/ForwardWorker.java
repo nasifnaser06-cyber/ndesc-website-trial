@@ -7,8 +7,10 @@ import androidx.work.BackoffPolicy;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
+import androidx.work.ForegroundInfo;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
+import androidx.work.OutOfQuotaPolicy;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -29,10 +31,19 @@ public class ForwardWorker extends Worker {
         Data data = new Data.Builder().putLong("id", id).putString("from", from).putString("text", text).build();
         OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(ForwardWorker.class)
                 .setInputData(data)
+                // Urgent: without this a sleeping phone may hold the payment back until someone opens the app.
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build();
         WorkManager.getInstance(c).enqueueUniqueWork("sms-" + id, ExistingWorkPolicy.REPLACE, req);
+    }
+
+    /** Android 11 and older show this small notification while an urgent job runs. */
+    @NonNull
+    @Override
+    public ForegroundInfo getForegroundInfo() {
+        return new ForegroundInfo(2, ListenerService.note(getApplicationContext()));
     }
 
     @NonNull

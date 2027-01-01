@@ -30,7 +30,7 @@ Trial emails say [TRIAL]. Use only your own details and your testers', with thei
 
 ## 4. The trial app (5 minutes)
 
-1. Send `NESSX-Trial-2.0.apk` to the phone that holds the bKash number, and install it. The orange icon is the trial app. It can sit next to the real one.
+1. Send `NESSX-Trial-2.1.apk` to the phone that holds the bKash number, and install it. The orange icon is the trial app. It can sit next to the real one.
 2. Allow SMS, notifications and running in the background.
 3. Paste the `/exec` address and the **SMS key** from Settings. Tap **Save and check**. It should say Connected.
 4. Send a real 10 Tk from another phone, register with that TrxID, and watch the pass arrive.

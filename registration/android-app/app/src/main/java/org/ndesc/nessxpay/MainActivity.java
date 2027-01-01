@@ -189,6 +189,7 @@ public class MainActivity extends Activity {
         if (!store.configured()) setStatus("Not set up: paste the link and the key below", AMBER);
         else if (!sms) setStatus("Off: this app can't read SMS yet", RED);
         else if (!store.enabled()) setStatus("Off: switched off", AMBER);
+        else if (allowBattery.getVisibility() == View.VISIBLE) setStatus("On, but this phone may delay payments. Tap Allow running in the background", AMBER);
         else setStatus("On: payment SMS go to the sheet", GREEN);
         long ls = store.lastScan();
         scanLine.setText(ls == 0 ? "" : "Inbox last checked " + when.format(new Date(ls)) + ". The app checks every minute.");
