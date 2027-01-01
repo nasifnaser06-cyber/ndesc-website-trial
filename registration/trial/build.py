@@ -22,8 +22,13 @@ code = swap((ROOT / 'apps-script/Code.gs').read_text(), [
     ("var msg = { to: to, subject: subject,", "var msg = { to: to, subject: '[TRIAL] ' + subject,"),
     ("'<tr><td style=\"padding:20px 24px;font-size:15px;line-height:1.6\">' + bodyHtml +",
      "'<tr><td bgcolor=\"#fff1c9\" style=\"background:#fff1c9;padding:10px 24px;font-size:14px;color:#5c4300\"><b>This is a test.</b> It is not a real NESS X pass.</td></tr>' +\n    '<tr><td style=\"padding:20px 24px;font-size:15px;line-height:1.6\">' + bodyHtml +"),
-    ("    .addSeparator()\n", "    .addSeparator()\n    .addItem('TRIAL: pretend a payment arrived', 'pretendPayment')\n"),
+    ("    .addSeparator()\n", "    .addSeparator()\n    .addItem('TRIAL: pretend a payment arrived', 'pretendPayment')\n    .addItem('TRIAL: test everything (free)', 'runAllTests')\n"),
+    ("function settings() {\n", "function settings() {\n  if (TEST) return TEST.settings;\n"),
+    ("  MailApp.sendEmail(msg);\n", "  if (TEST) { if (TEST.down) throw new Error('Pretend fault'); TEST.mails.push({ to: to, html: html, qr: !!qr }); return true; }\n  MailApp.sendEmail(msg);\n"),
+    (".filter(function (x) { return x.q; })", ".filter(function (x) { return x.q && isTestReg(x.r) === !!TEST; }) // a self-test never touches real rows, and the timer never touches its rows"),
 ])
+code = code.replace('MailApp.getRemainingDailyQuota()', 'quotaLeft()')
+code += (ROOT / 'trial/selftest.gs.part').read_text()
 code += """
 // ---------------------------------------------------------------- trial only
 

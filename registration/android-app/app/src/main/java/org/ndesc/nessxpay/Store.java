@@ -24,6 +24,9 @@ public final class Store {
 
     public String url() { return p.getString("url", ""); }
     public String key() { return p.getString("key", ""); }
+    /** Trial app only: the phone allowed to send "TEST 10 TEST123456". */
+    public String tester() { return p.getString("tester", ""); }
+    public void setTester(String v) { p.edit().putString("tester", v).apply(); }
     public boolean enabled() { return p.getBoolean("enabled", true); }
     public boolean configured() { return !url().isEmpty() && !key().isEmpty(); }
 
@@ -79,6 +82,8 @@ public final class Store {
                 if (o != null && k.equals(SmsFilter.key(o.optString("text")))) return -1;
             }
             long id = System.currentTimeMillis();
+            // Two payments found in the same millisecond must not share an id, or one would replace the other.
+            if (old.length() > 0 && old.optJSONObject(0) != null) id = Math.max(id, old.optJSONObject(0).optLong("id") + 1);
             JSONArray out = new JSONArray();
             JSONArray seenOut = new JSONArray();
             try {

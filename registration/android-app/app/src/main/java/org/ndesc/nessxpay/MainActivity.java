@@ -40,8 +40,8 @@ public class MainActivity extends Activity {
     private Store store;
     /** True while "Save and check" waits for the sheet. */
     private volatile boolean checking;
-    private TextView status, checkResult, scanLine;
-    private EditText url, key;
+    private TextView status, checkResult, scanLine, testLine;
+    private EditText url, key, tester, testAmount;
     private Switch onOff;
     private Button allowSms, allowNotes, allowBattery, resend;
     private LinearLayout list;
@@ -110,6 +110,22 @@ public class MainActivity extends Activity {
         col.addView(row(key, button("Paste", v -> paste(key))));
         col.addView(button("Save and check", v -> saveAndCheck()));
 
+        col.addView(heading("Test without money"));
+        col.addView(text("Your phone number (the pretend payer)", 14, false));
+        tester = field(InputType.TYPE_CLASS_PHONE);
+        tester.setText(store.tester());
+        col.addView(tester);
+        col.addView(text("Amount in Tk", 14, false));
+        testAmount = field(InputType.TYPE_CLASS_NUMBER);
+        testAmount.setText("10");
+        col.addView(testAmount);
+        col.addView(button("Send a test payment now", v -> testPayment(0)));
+        col.addView(button("Send one in 10 minutes (then lock the phone)", v -> testPayment(10)));
+        testLine = text("", 14, true);
+        testLine.setTextIsSelectable(true);
+        col.addView(testLine);
+        col.addView(text("Or text this phone from that number: TEST 10 TEST123456. It costs one normal SMS and tests the real SMS path.", 13, false));
+
         col.addView(heading("Recent payment SMS"));
         col.addView(button("Check inbox now", v -> checkInbox()));
         resend = button("Send the failed ones again", v -> resendFailed());
@@ -163,6 +179,24 @@ public class MainActivity extends Activity {
             if (r.ok) runOnUiThread(() -> { startWatching(); checkInbox(); });
             else runOnUiThread(this::refresh);
         }).start();
+    }
+
+    /** Trial app only. */
+    private void testPayment(int minutes) {
+        String from = TestSms.phone(tester.getText().toString());
+        int amount;
+        try { amount = Integer.parseInt(testAmount.getText().toString().trim()); } catch (NumberFormatException e) { amount = 0; }
+        if (from.isEmpty() || amount < 1) { testLine.setText("Enter an 11-digit number and an amount first."); return; }
+        if (!store.configured()) { testLine.setText("Set up the link and key first."); return; }
+        if (!store.enabled()) { testLine.setText("Switch sending on first."); return; }
+        store.setTester(from);
+        String trx = TestSms.newTrx(new java.util.Random());
+        if (minutes == 0) TestReceiver.send(this, amount, from, trx); else TestReceiver.later(this, minutes, amount, from, trx);
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("TrxID", trx));
+        testLine.setText("TrxID " + trx + " (copied), " + amount + " Tk from " + from + ".\n" + (minutes == 0 ? "Sent just now."
+                : "Due at " + when.format(new Date(System.currentTimeMillis() + minutes * 60_000L)) + ". Lock the phone and watch the Payments tab.")
+                + "\nRegister on the trial page with this TrxID and number.");
+        refresh();
     }
 
     private void resendFailed() {

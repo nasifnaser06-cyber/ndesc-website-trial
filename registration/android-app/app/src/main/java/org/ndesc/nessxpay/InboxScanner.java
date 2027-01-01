@@ -30,6 +30,8 @@ final class InboxScanner {
             if (cur != null) {
                 while (cur.moveToNext()) {
                     String addr = cur.getString(0), body = cur.getString(1);
+                    String test = TestSms.convert(store.tester(), addr, body, new java.util.Date(cur.getLong(2)));
+                    if (test != null) { addr = "bKash"; body = test; }
                     if (!SmsFilter.isPayment(addr, body)) continue;
                     long id = store.addIfNew(addr, body);
                     if (id > 0) {

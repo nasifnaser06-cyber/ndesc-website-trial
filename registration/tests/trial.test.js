@@ -13,4 +13,14 @@ check('pretend payment read', /^Added 10 Tk/.test(g.ctx.pretendPaymentText('10, 
 const row = g.sheets.Registrations.data[1];
 check('verified with a 9xxxx ID', row[2] === 'Verified' && row[17] === 'NESSX-90000', row);
 check('email is marked as a test', /^\[TRIAL\]/.test(g.mails[0].subject) && /This is a test/.test(g.mails[0].htmlBody), g.mails[0] && g.mails[0].subject);
+// The one-click self-test: everything passes, nothing is emailed, and it cleans up after itself.
+const before = [g.sheets.Registrations.data.length, g.sheets.Payments.data.length, g.mails.length];
+g.ctx.ContentService.createTextOutput = t => { const o = { getContent: () => t, setMimeType: () => o }; return o; };
+const cache = {}; g.ctx.CacheService.getScriptCache = () => ({ get: k => (k === 'settings' ? null : cache[k] || null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } });
+const t = g.ctx.selfTest();
+check('self-test passes', t.total === 19 && t.failed === 0, t.results.filter(x => x[0] === 'FAIL'));
+check('self-test leaves nothing behind', JSON.stringify(before) === JSON.stringify([g.sheets.Registrations.data.length, g.sheets.Payments.data.length, g.mails.length]), before);
+check('results tab', g.sheets['Test results'].data.length === 20);
+vm.runInContext("decide = function () { return { verify: [], review: [] }; }", g.ctx);
+check('self-test notices a broken system', g.ctx.selfTest().failed > 5);
 console.log(`${pass}/${pass + fail} checks passed`); process.exit(fail ? 1 : 0);

@@ -338,7 +338,7 @@ function runEmailQueue(max) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   try {
-    var left = MailApp.getRemainingDailyQuota();
+    var left = quotaLeft();
     var s = settings(), keep = Number(s['Keep for paid passes'] || 30), notesMax = Number(s['Payment notes a day'] || 20);
     var props = PropertiesService.getScriptProperties();
     var today = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd');
@@ -346,7 +346,7 @@ function runEmailQueue(max) {
     var notes = saved[0] === today ? Number(saved[1]) : 0, notesBefore = notes;
     var rank = function (x) { return x.r.pass === 'online' ? 2 : x.q.kind === 'pass' ? 0 : x.q.kind === 'again' ? 1 : 3; };
     readRegs().map(function (r) { return { r: r, q: queueItem(r, started) }; })
-      .filter(function (x) { return x.q; })
+      .filter(function (x) { return x.q && isTestReg(x.r) === !!TEST; }) // a self-test never touches real rows, and the timer never touches its rows
       .sort(function (a, b) { return rank(a) - rank(b) || a.r.createdMs - b.r.createdMs; })
       .forEach(function (x) {
         if (claimed.length >= max || left < 1) return;
@@ -435,7 +435,7 @@ function updateDashboard() {
     ['Emails being sent now', count(function (r) { return /^Sending/.test(r.emailState); })],
     ['Waiting for payment', count(function (r) { return r.status === 'Waiting'; })],
     ['Verified', count(function (r) { return r.status === 'Verified'; })],
-    ['Emails left today (at 0, the queue waits for the reset)', MailApp.getRemainingDailyQuota()],
+    ['Emails left today (at 0, the queue waits for the reset)', quotaLeft()],
     ['Last message from the payment phone', fmt(last)],
     ['Dashboard updated', fmt(Date.now())],
   ].forEach(function (v, i) {
@@ -539,12 +539,13 @@ function sendPassEmail(r, isResend) {
 function mail(to, subject, html, important, qr) {
   var s = settings();
   if (!to) return false;
-  if (MailApp.getRemainingDailyQuota() < (important ? 1 : 5)) return false; // keep the last few for passes
+  if (quotaLeft() < (important ? 1 : 5)) return false; // keep the last few for passes
   var msg = { to: to, subject: '[TRIAL] ' + subject, htmlBody: html, name: s['Email from name'] || 'NESS X Organizers', replyTo: s['Reply-to email'] || undefined };
   if (qr) {
     msg.inlineImages = { qr: qr };
     msg.attachments = [qr.copyBlob().setName('NESSX-pass-qr.png')];
   }
+  if (TEST) { if (TEST.down) throw new Error('Pretend fault'); TEST.mails.push({ to: to, html: html, qr: !!qr }); return true; }
   MailApp.sendEmail(msg);
   return true;
 }
@@ -575,6 +576,7 @@ function col(name) {
 }
 
 function settings() {
+  if (TEST) return TEST.settings;
   var cache = CacheService.getScriptCache();
   var hit = cache.get('settings');
   if (hit) return JSON.parse(hit);
@@ -742,9 +744,102 @@ function onOpen() {
     .addItem('Approve the selected row by hand', 'approveSelectedRow')
     .addSeparator()
     .addItem('TRIAL: pretend a payment arrived', 'pretendPayment')
+    .addItem('TRIAL: test everything (free)', 'runAllTests')
     .addItem('Send failed emails again', 'retryFailedEmails')
     .addItem('Send passes that were never emailed', 'queueMissingPasses')
     .addToUi();
+}
+
+// ---------------------------------------------------------------- trial only: test everything with one click
+
+/** While a self-test runs: its own settings, no real emails. Otherwise null. */
+var TEST = null;
+var TEST_MAIL = '@selftest.invalid';
+function isTestReg(r) { return r.email.slice(-TEST_MAIL.length) === TEST_MAIL; }
+function quotaLeft() { return TEST ? 100 : MailApp.getRemainingDailyQuota(); }
+
+/** Menu. Adds pretend people and payments, checks every result, then deletes them. No money, no real email. */
+function runAllTests() {
+  var r = selfTest();
+  SpreadsheetApp.getUi().alert(r.failed ? r.failed + ' of ' + r.total + ' checks FAILED. See the "Test results" tab.' : 'All ' + r.total + ' checks passed.');
+}
+
+function selfTest() {
+  var real = settings(), results = [], run = newCode(3, []), base = 10000000 + Math.floor(Math.random() * 89000000);
+  var cfg = {};
+  Object.keys(real).forEach(function (k) { cfg[k] = real[k]; });
+  cfg['Registration open'] = 'TRUE'; cfg['Solo price'] = '10'; cfg['Team price'] = '20'; cfg['Alert email'] = '';
+  TEST = { settings: cfg, mails: [], down: false };
+  CacheService.getScriptCache().remove('reg-recent');
+
+  var phone = function (i) { return '019' + String(base + i).slice(-8); };
+  var trx = function (i) { return 'ZZT' + run + ('0000' + i).slice(-4); };
+  var mailTo = function (i) { return 'p' + i + run.toLowerCase() + TEST_MAIL; };
+  var post = function (b) { return JSON.parse(doPost({ postData: { contents: JSON.stringify(b) }, parameter: {} }).getContent()); };
+  var reg = function (i, x) {
+    var b = { action: 'register', pass: 'solo', name: 'Self Test ' + i, email: mailTo(i), phone: phone(i), institution: 'Self test', className: 'Class 9', category: 'S', wallet: 'bKash', trxId: trx(i), sender: phone(i) };
+    Object.keys(x || {}).forEach(function (k) { b[k] = x[k]; });
+    return post(b);
+  };
+  var sms = function (i, amount, key) { return post({ action: 'sms', key: key || cfg['SMS key'], text: 'You have received Tk ' + amount + '.00 from ' + phone(i) + '. Fee Tk 0.00. Balance Tk 0.00. TrxID ' + trx(i) + ' at 01/01/2027 12:00' }); };
+  var row = function (i) { return readRegs().filter(function (r) { return r.email === mailTo(i); })[0] || {}; };
+  var mails = function (i) { return TEST.mails.filter(function (m) { return m.to === mailTo(i); }); };
+  var check = function (name, test) {
+    var ok = false, note = '';
+    try { ok = test() === true; } catch (err) { note = String(err); }
+    results.push([ok ? 'PASS' : 'FAIL', name, note]);
+  };
+
+  try {
+    check('Register first: waits for the payment', function () { return reg(1).status === 'Waiting'; });
+    check('Payment arrives: verified', function () { return sms(1, 10).ok && row(1).status === 'Verified'; });
+    check('Pass email has the ID and a QR code', function () { var m = mails(1); return m.length === 1 && m[0].html.indexOf(row(1).participantId) > 0 && m[0].qr; });
+    check('Same payment SMS twice: counted once', function () { sms(1, 10); return readPays().filter(function (p) { return p.trxId === trx(1); }).length === 1 && mails(1).length === 1; });
+    check('Same form twice: one registration', function () { return reg(1).duplicate === true; });
+    check('Pay first, register after: verified at once', function () { sms(2, 10); return reg(2).status === 'Verified'; });
+    check('Wrong amount: needs review, and the person is told', function () { reg(3); sms(3, 5); return row(3).status === 'Needs review' && mails(3).length === 1; });
+    check('Someone else uses a used TrxID: needs review', function () { return reg(4, { trxId: trx(1) }).status === 'Needs review'; });
+    check('Wrong paying number: needs review', function () { sms(5, 10); return reg(5, { sender: phone(99) }).status === 'Needs review'; });
+    check('Two teammates, one payment, same phone: two passes', function () {
+      sms(6, 40); var t = reg(6, { pass: 'team' });
+      reg(7, { pass: 'team', teamCode: t.teamCode, phone: phone(6), trxId: trx(6), sender: phone(6) });
+      return row(6).status === 'Verified' && row(7).status === 'Verified' && row(6).participantId !== row(7).participantId;
+    });
+    check('Stranger with only a team TrxID: not verified', function () { sms(8, 40); return reg(9, { pass: 'team', trxId: trx(8) }).status === 'Waiting'; });
+    check('Free online pass: verified at once', function () { return reg(10, { pass: 'online', trxId: '', sender: '', wallet: '' }).status === 'Verified'; });
+    check('Email typo is caught', function () { return reg(11, { email: 'someone@gmial.com' }).ok === false; });
+    check('Email my pass again: sent once, then refused for a while', function () {
+      var b = { action: 'status', phone: phone(2), trxId: trx(2), resend: true };
+      return post(b).emailStatus === 'sent' && post(b).emailStatus === 'recent' && mails(2).length === 2;
+    });
+    check('Phone and email alone cannot open a paid registration', function () { return post({ action: 'status', phone: phone(2), email: mailTo(2) }).ok === false; });
+    check('A payment with the wrong SMS key is refused', function () { return sms(12, 10, 'wrong').ok === false; });
+    check('An OTP message is ignored', function () { return post({ action: 'sms', key: cfg['SMS key'], text: 'Your bKash OTP is 123456' }).ignored === true; });
+    check('Email fault: the pass is kept and tried again', function () { reg(13); TEST.down = true; sms(13, 10); TEST.down = false; return /^Retry 1/.test(row(13).emailState); });
+    check('Registration closed: refused', function () { cfg['Registration open'] = 'FALSE'; var r = reg(14); cfg['Registration open'] = 'TRUE'; return r.ok === false && /closed/.test(r.error); });
+  } finally {
+    TEST = null;
+    removeTestRows();
+  }
+
+  var ss = SpreadsheetApp.getActive(), out = ss.getSheetByName('Test results') || ss.insertSheet('Test results');
+  out.clear();
+  out.appendRow(['Result', 'Check', 'Run ' + Utilities.formatDate(new Date(), 'Asia/Dhaka', 'd MMM HH:mm')]);
+  results.forEach(function (r) { out.appendRow(r); });
+  return { total: results.length, failed: results.filter(function (r) { return r[0] === 'FAIL'; }).length, results: results };
+}
+
+/** Deletes only what a self-test made: its own email ending, and TrxIDs that start with ZZT. */
+function removeTestRows() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    readRegs().filter(isTestReg).reverse().forEach(function (r) { sheet(SHEETS.REG).deleteRow(r.row); });
+    readPays().filter(function (p) { return /^ZZT[A-Z0-9]{3}\d{4}$/.test(p.trxId); }).reverse().forEach(function (p) { sheet(SHEETS.PAY).deleteRow(p.row); });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---------------------------------------------------------------- trial only

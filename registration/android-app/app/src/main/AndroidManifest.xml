@@ -50,6 +50,9 @@
                 android:value="Forwards bKash payment SMS to the club's own registration sheet" />
         </service>
 
+        <!-- Trial only: the "in 10 minutes" test payment. Other apps cannot call it. -->
+        <receiver android:name=".TestReceiver" android:exported="false" />
+
         <!-- Starts watching again after a restart or an app update. -->
         <receiver
             android:name=".BootReceiver"

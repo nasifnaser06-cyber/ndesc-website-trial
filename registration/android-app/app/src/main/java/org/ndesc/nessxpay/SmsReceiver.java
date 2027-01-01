@@ -30,10 +30,12 @@ public class SmsReceiver extends BroadcastReceiver {
             sb.append(m.getDisplayMessageBody());
         }
         for (Map.Entry<String, StringBuilder> e : bySender.entrySet()) {
-            String text = e.getValue().toString();
-            if (!SmsFilter.isPayment(e.getKey(), text)) continue;
-            long id = store.addIfNew(e.getKey(), text);
-            if (id > 0) ForwardWorker.enqueue(c, id, e.getKey(), text);
+            String from = e.getKey(), text = e.getValue().toString();
+            String test = TestSms.convert(store.tester(), from, text, new java.util.Date());
+            if (test != null) { from = "bKash"; text = test; }
+            if (!SmsFilter.isPayment(from, text)) continue;
+            long id = store.addIfNew(from, text);
+            if (id > 0) ForwardWorker.enqueue(c, id, from, text);
         }
         // If the phone stopped the watching service, a new SMS is a good moment to start it again.
         ListenerService.start(c);

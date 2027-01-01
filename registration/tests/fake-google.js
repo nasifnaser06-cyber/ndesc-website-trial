@@ -8,6 +8,7 @@ function makeSheet(name) {
     data, getName: () => name,
     appendRow: r => data.push(r.map(v => typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)),
     getLastRow: () => data.length,
+    deleteRow: n => data.splice(n - 1, 1), clear: () => { data.length = 0; },
     setFrozenRows() {}, getRange(r, c, nr, nc) {
       if (typeof r === 'string') return { setFormula() {} };
       return { setValue: v => { while (data.length < r) data.push([]); data[r - 1][c - 1] = v; }, getValue: () => (data[r - 1] || [])[c - 1], setFontWeight() { return this; }, setBackground() { return this; } };
