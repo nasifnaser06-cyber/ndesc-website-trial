@@ -52,7 +52,7 @@ export const site = {
         (Mahmud, 23 Nov 2026). Set back to false to reopen. */
     paused: false,
     // Trial copy: paste only the TRIAL sheet's web app address here (in quotes, ends in /exec). Never the real one.
-    endpoint: null as string | null,
+    endpoint: "https://script.google.com/macros/s/AKfycbydOFOTP4YTDqg9wkvjRl3fZJPsAmU75pOqCYBb0V2qreSbRUQWcdWThQCMAiY36KQIHA/exec" as string | null,
     trial: true,
     bkash: "[club bKash number]",
     nagad: null as string | null,
