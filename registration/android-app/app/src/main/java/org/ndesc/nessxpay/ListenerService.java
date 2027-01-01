@@ -80,7 +80,7 @@ public class ListenerService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return b.setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-                .setContentTitle("NESSX Payments is on")
+                .setContentTitle("NESSX Trial is on")
                 .setContentText("Watching for bKash payment SMS")
                 .setContentIntent(open)
                 .setOngoing(true)

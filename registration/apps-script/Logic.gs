@@ -74,11 +74,25 @@ function passIncludes(pass) {
   return 'All solo segments in the category';
 }
 
+/** Common slips in the part after the @. A pass sent there is lost without any error. */
+var EMAIL_TYPOS = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmil.com': 'gmail.com', 'gamil.com': 'gmail.com',
+  'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com',
+  'gmail.om': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+  'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com',
+};
+function emailTypo(email) {
+  var parts = String(email || '').trim().toLowerCase().split('@');
+  var fix = EMAIL_TYPOS.hasOwnProperty(parts[1]) ? EMAIL_TYPOS[parts[1]] : '';
+  return fix ? parts[0] + '@' + fix : '';
+}
+
 function validateRegistration(r) {
   var errors = [];
   if (LOGIC.PASSES.indexOf(r.pass) < 0) errors.push('Choose a pass.');
   if (!String(r.name || '').trim()) errors.push('Enter your full name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.email || '').trim())) errors.push('Enter a valid email address.');
+  else if (emailTypo(r.email)) errors.push('Check your email address. Did you mean ' + emailTypo(r.email) + '?');
   if (!normPhone(r.phone)) errors.push('Enter a Bangladeshi mobile number, like 01712345678.');
   if (!String(r.institution || '').trim()) errors.push('Enter your school or college.');
   if (LOGIC.CATEGORIES.indexOf(r.category) < 0) errors.push('Choose your category.');
@@ -153,6 +167,14 @@ function decide(regs, pays, prices, nowMs) {
       var sameTeam = held.every(function (h) {
         return h.pass === 'team' && h.teamCode && h.teamCode === r.teamCode;
       });
+      // Someone in the team must give the number that paid, so a stranger who only saw the TrxID can't claim it.
+      var payerKnown = p.kind !== 'received' || held.length > 0 || regs.some(function (x) {
+        return normTrx(x.trxId) === k && x.teamCode === r.teamCode && x.status !== 'Cancelled' && normPhone(x.sender) === normPhone(p.from);
+      });
+      if (r.teamCode && sameTeam && !payerKnown) {
+        if (nowMs - r.createdMs > LOGIC.NO_PAYMENT_HOURS * 3600 * 1000) review.push({ id: r.id, reason: 'Nobody in this team gave the number that paid (' + p.from + ')' });
+        return; // the teammate who paid may still be filling in the form
+      }
       if (!r.teamCode) reason = 'A shared team payment needs the team code';
       else if (!sameTeam) reason = 'TrxID already used by someone outside this team';
       else if (held.length >= seats) reason = 'This payment already covers ' + seats + ' teammates';

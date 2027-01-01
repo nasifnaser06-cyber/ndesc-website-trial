@@ -6,6 +6,8 @@ const post = body => ctx.doPost({ postData: { contents: JSON.stringify(body) }, 
 
 ctx.setup();
 const S = sheets.Settings.data;
+check('a new sheet starts closed', S.find(r => r[0] === 'Registration open')[1] === 'FALSE');
+S.find(r => r[0] === 'Registration open')[1] = 'TRUE';
 const key = S.find(r => r[0] === 'SMS key')[1];
 check('setup made sheets', ['Registrations', 'Payments', 'Needs review', 'Unread SMS', 'Settings'].every(n => sheets[n]));
 check('secret key made', key && key.length >= 30);
@@ -35,7 +37,7 @@ check('pass emailed', /^Your NESS X pass: NESSX-10000$/.test(mails[mails.length 
   check('QR attached', m.attachments && m.attachments[0].name === 'NESSX-pass-qr.png');
   const code = sheets.Registrations.data[1][18];
   check('check code hidden in email', code && m.htmlBody.indexOf(code) < 0);
-  check('check code sent to QR only', fetches.some(u => u.endsWith(encodeURIComponent(code))));
+  check('no outside service is called', fetches.length === 0);
   check('pass wording', /Solo pass/.test(m.htmlBody) && /Secondary/.test(m.htmlBody) && /payment is confirmed/.test(m.htmlBody));
   check('no team code row', !/Team code/.test(m.htmlBody)); }
 check('payment marked used', sheets.Payments.data[1][7] === reg[0], sheets.Payments.data[1]);

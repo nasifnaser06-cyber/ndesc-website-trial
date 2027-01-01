@@ -6,13 +6,15 @@ Two staff phones scan each participant's QR code (from their pass email) at the 
 | --- | --- |
 | `CheckIn.gs` | Apps Script for the **NESS X Summit** spreadsheet. Looks codes up in the registration sheet (read only) and logs every scan. |
 | `../../components/Scanner.tsx` | The scanner page (camera, results, typing a Participant ID). |
-| `../tests/checkin.test.js` | 16 checks of the script with fake Google services. |
+| `../tests/checkin.test.js` | 20 checks of the script with fake Google services. |
 
 ## What the scanner shows
 
 - **Registered** (green): first scan of a verified registration, with the pass (Solo pass, Team pass, Online segments), name and Participant ID.
 - **Already scanned** (amber): scanned before; shows when and on which phone.
 - **Not registered** (red): no registration with that code. If the registration exists but the payment is not verified, it adds "Payment not confirmed yet".
+
+A QR must hold the secret check code. A Participant ID works only when staff type it, and the scanner then asks them to check the student ID.
 
 Every scan, repeats included, is a row in the **Check-ins** tab. The **Participants** tab copies the Registrations tab (IMPORTRANGE formula in A1) and column J shows "Checked in at".
 

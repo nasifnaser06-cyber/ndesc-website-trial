@@ -37,7 +37,7 @@ function doPost(e) {
     var s = checkinSettings();
     if (!s['Scanner key'] || String(body.key || '') !== s['Scanner key']) out = { ok: false, error: 'This scanner link is not valid. Open the newest link from the NESS X Summit sheet.' };
     else if (body.action === 'ping') out = { ok: true, sheet: SpreadsheetApp.getActive().getName() };
-    else if (body.action === 'scan') out = scan(String(body.code || '').slice(0, 200), String(body.device || '').trim().replace(/^[=+\-@\t\r]+/, '').slice(0, 40));
+    else if (body.action === 'scan') out = scan(String(body.code || '').slice(0, 200), body.typed === true, String(body.device || '').trim().replace(/^[=+\-@\t\r]+/, '').slice(0, 40));
     else out = { ok: false, error: 'Unknown request.' };
   } catch (err) {
     console.error(err);
@@ -61,10 +61,14 @@ function normParticipantId(v) {
   return m ? 'NESSX-' + m[1] + '-' + ('0000' + m[2]).slice(-4) : '';
 }
 
-function scan(raw, device) {
+/**
+ * typed: a person typed a Participant ID because the QR would not scan. IDs run in order, so they are
+ * easy to guess: a QR must hold the secret check code, and a typed ID always asks for the student ID.
+ */
+function scan(raw, typed, device) {
   var value = String(raw).trim().toUpperCase().replace(/\s+/g, '');
   if (!value) return { ok: false, error: 'Nothing was scanned.' };
-  var pid = normParticipantId(value);
+  var pid = typed ? normParticipantId(value) : '';
   var reg = findRegistration({ pid: pid, code: value });
 
   var lock = LockService.getScriptLock();
@@ -73,25 +77,25 @@ function scan(raw, device) {
     var log = checkinSheet(CHECKIN.LOG);
     var now = new Date();
     if (!reg) {
-      log.appendRow([now, '', '', '', CHECKIN.RESULT.not_registered, device, "'" + value.slice(0, 100)]);
+      log.appendRow([now, '', '', '', CHECKIN.RESULT.not_registered, device, "'" + (typed ? 'typed: ' : '') + value.slice(0, 100)]);
       return { ok: true, result: 'not_registered' };
     }
     var pass = CHECKIN.PASS[reg.pass] || reg.pass;
-    var base = { ok: true, name: reg.name, participantId: reg.participantId, pass: pass };
+    var base = { ok: true, name: reg.name, participantId: reg.participantId, pass: pass, checkId: !!pid };
     if (reg.status !== 'Verified') {
-      log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.unpaid, device, '']);
+      log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.unpaid, device, pid ? 'typed ID' : '']);
       base.result = 'unpaid';
       return base;
     }
     var first = firstCheckIn(log, reg.participantId);
     if (first) {
-      log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.already, device, '']);
+      log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.already, device, pid ? 'typed ID' : '']);
       base.result = 'already';
       base.firstAt = Utilities.formatDate(first.time, CHECKIN.TZ, 'd MMM, h:mm a');
       base.firstBy = first.device;
       return base;
     }
-    log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.registered, device, '']);
+    log.appendRow([now, reg.participantId, reg.name, pass, CHECKIN.RESULT.registered, device, pid ? 'typed ID' : '']);
     SpreadsheetApp.flush();
     base.result = 'registered';
     base.at = Utilities.formatDate(now, CHECKIN.TZ, 'd MMM, h:mm a');

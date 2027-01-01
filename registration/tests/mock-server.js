@@ -4,6 +4,7 @@ const http = require('http');
 const { makeGoogle } = require('./fake-google');
 const { ctx, sheets } = makeGoogle();
 ctx.setup();
+sheets.Settings.data.find(r => r[0] === 'Registration open')[1] = 'TRUE';
 sheets.Settings.data.find(r => r[0] === 'bKash number')[1] = '01700000000';
 const key = sheets.Settings.data.find(r => r[0] === 'SMS key')[1];
 console.log('SMS key', key);

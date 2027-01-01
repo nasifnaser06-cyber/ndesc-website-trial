@@ -296,7 +296,7 @@ export default function RegisterForm({
                 </select>
               </div>
               <div><label htmlFor="trxId">TrxID</label><input id="trxId" name="trxId" autoComplete="off" placeholder="e.g. DK481HDVPG" style={{ textTransform: "uppercase" }} required /></div>
-              <div className="reg-wide"><label htmlFor="sender">Number you paid from</label><input id="sender" name="sender" inputMode="tel" placeholder="e.g. 01712345678" required /></div>
+              <div className="reg-wide"><label htmlFor="sender">Number the payment came from (your teammate's, if they paid)</label><input id="sender" name="sender" inputMode="tel" placeholder="e.g. 01712345678" required /></div>
             </div>
           </fieldset>
         )}
@@ -321,6 +321,14 @@ export default function RegisterForm({
   );
 }
 
+/** What happened to the "email my pass again" request, as the sheet script reports it. */
+const RESEND_NOTE: Record<string, string> = {
+  sent: " We've emailed your pass again. Check your spam folder too.",
+  queued: " Your pass is in the queue and will be emailed as soon as possible.",
+  failed: " We couldn't email your pass. Please contact the organisers.",
+  recent: " Your pass was sent recently. Check your spam folder, or try again later.",
+};
+
 function StatusCheck({ endpoint, paused = false }: { endpoint: string | null; paused?: boolean }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -334,7 +342,7 @@ function StatusCheck({ endpoint, paused = false }: { endpoint: string | null; pa
     try {
       const d = await call(endpoint, { action: "status", phone: normPhone(String(f.get("sphone") || "")), trxId: normTrx(String(f.get("strx") || "")), email: String(f.get("semail") || ""), resend });
       if (!d.ok) setMsg(d.error || "Not found.");
-      else if (d.status === "Verified") setMsg(`Verified. Participant ID ${d.participantId}.${d.resent ? " We've emailed your pass again." : ""}`);
+      else if (d.status === "Verified") setMsg(`Verified. Participant ID ${d.participantId}.${d.pending ? ` ${d.pending} more with these details still waiting.` : ""}${RESEND_NOTE[String(d.emailStatus ?? "")] ?? ""}`);
       else if (d.status === "Needs review") setMsg("Our team is checking your payment by hand. You don't need to pay again.");
       else setMsg("Waiting for your payment to be matched. This usually takes a few minutes after paying.");
     } catch {

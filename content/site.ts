@@ -26,7 +26,7 @@ export const site = {
    *   "form" = the NESS X Google Form below (since 24 Nov 2026, Mahmud: the Register page stays
    *            paused and the NESS X page's Register now goes to the Google Form)
    */
-  registerWith: "form" as "page" | "form",
+  registerWith: "page" as "page" | "form",
 
   /** Links to the club's forms (Google Forms or similar). */
   forms: {
@@ -50,12 +50,13 @@ export const site = {
   registration: {
     /** true: the Register page shows "Registration is paused" and nothing on it can be typed in or sent
         (Mahmud, 23 Nov 2026). Set back to false to reopen. */
-    paused: true,
-    endpoint: null as string | null, // Trial copy: disconnected so test sign-ups never reach the real sheet.
-    trial: false,
+    paused: false,
+    // Trial copy: paste only the TRIAL sheet's web app address here (in quotes, ends in /exec). Never the real one.
+    endpoint: null as string | null,
+    trial: true,
     bkash: "[club bKash number]",
     nagad: null as string | null,
-    prices: { solo: 200, team: 300, online: 0 },
+    prices: { solo: 10, team: 20, online: 0 },
   },
 
   /** Shows the "draft" ribbon across the top until the club signs off the content. */

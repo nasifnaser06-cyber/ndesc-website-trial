@@ -61,8 +61,8 @@ public class MainActivity extends Activity {
         int pad = dp(20);
         col.setPadding(pad, pad, pad, pad);
 
-        col.addView(text("NESSX Payments", 26, true));
-        col.addView(text("Sends bKash payment SMS on this phone to the NESSX registration sheet. Nothing else leaves the phone.", 14, false));
+        col.addView(text("NESSX Trial", 26, true));
+        col.addView(text("Sends bKash payment SMS on this phone to the TRIAL registration sheet. For testing only. Nothing else leaves the phone.", 14, false));
 
         status = text("", 18, true);
         status.setPadding(0, dp(16), 0, dp(4));

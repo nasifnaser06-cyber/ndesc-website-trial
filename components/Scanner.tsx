@@ -17,6 +17,8 @@ type Answer = {
   participantId?: string;
   pass?: string;
   firstAt?: string;
+  /** A typed ID is easy to guess, so staff must look at the student ID. */
+  checkId?: boolean;
   firstBy?: string;
   sheet?: string;
 };
@@ -248,15 +250,18 @@ export default function Scanner() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const check = useCallback(async (value: string) => {
+  /** True when the last value was typed in, so Try again sends it the same way. */
+  const lastByHandRef = useRef(false);
+  const check = useCallback(async (value: string, byHand = false) => {
     if (!link) return;
     stopScanning();
     pausedForResultRef.current = true;
     setLastValue(value);
+    lastByHandRef.current = byHand;
     setBusy(true);
     setAnswer(null);
     try {
-      const a = await ask(link, { action: "scan", code: value, device: phone });
+      const a = await ask(link, { action: "scan", code: value, device: phone, typed: byHand });
       setAnswer(a);
       if (a.ok && navigator.vibrate) navigator.vibrate(a.result === "registered" ? 120 : [90, 70, 90, 70, 90]);
     } catch {
@@ -308,7 +313,7 @@ export default function Scanner() {
     const v = typed.trim();
     if (!v) { setTypedError("Type a Participant ID first, like NESSX-10000."); return; }
     setTypedError("");
-    check(v);
+    check(v, true);
   };
 
   // ---------------------------------------------------------------- screens
@@ -443,6 +448,7 @@ export default function Scanner() {
               {res === "unpaid" && <p style={{ fontSize: 18, margin: "10px 0 0" }}>Payment not confirmed yet. Send them to the help desk.</p>}
               {answer.pass && res !== "unpaid" && <p style={{ fontSize: 28, fontWeight: 800, margin: "14px 0 0" }}>{answer.pass}</p>}
               {res === "already" && <p style={{ fontSize: 18, margin: "10px 0 0" }}>First scanned {answer.firstAt}{answer.firstBy ? ` on ${answer.firstBy}` : ""}</p>}
+              {answer.checkId && res !== "not_registered" && <p style={{ fontSize: 20, fontWeight: 800, margin: "14px 0 0" }}>Typed ID: check the name on their student ID card.</p>}
               {answer.name && (
                 <p style={{ fontSize: 16, margin: "16px 0 0", opacity: 1, color: "rgba(255,255,255,.88)" }}>
                   {answer.name}{answer.participantId ? ` · ${answer.participantId}` : ""}
@@ -453,7 +459,7 @@ export default function Scanner() {
             <>
               <h1 style={{ fontSize: 24, margin: 0 }}>Could not check</h1>
               <p style={{ margin: "8px 0 0", lineHeight: 1.5, color: C.haze }}>{answer.error}</p>
-              {lastValue && <button type="button" style={{ ...ghost, marginTop: 14 }} onClick={() => check(lastValue)}>Try again</button>}
+              {lastValue && <button type="button" style={{ ...ghost, marginTop: 14 }} onClick={() => check(lastValue, lastByHandRef.current)}>Try again</button>}
             </>
           )}
         </section>
