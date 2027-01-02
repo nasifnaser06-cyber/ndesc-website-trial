@@ -13,6 +13,8 @@ public class BootReceiver extends BroadcastReceiver {
                 || "android.intent.action.QUICKBOOT_POWERON".equals(a)) {
             ListenerService.start(c);
             ScanWorker.schedule(c);
+            WatchReceiver.schedule(c);
+            new Store(c).log("Phone restarted or app updated");
         }
     }
 }

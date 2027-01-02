@@ -11,7 +11,7 @@ function makeSheet(name) {
     deleteRow: n => data.splice(n - 1, 1), clear: () => { data.length = 0; },
     setFrozenRows() {}, getRange(r, c, nr, nc) {
       if (typeof r === 'string') return { setFormula() {} };
-      return { setValue: v => { while (data.length < r) data.push([]); data[r - 1][c - 1] = v; }, getValue: () => (data[r - 1] || [])[c - 1], setFontWeight() { return this; }, setBackground() { return this; } };
+      return { setValue(v) { while (data.length < r) data.push([]); data[r - 1][c - 1] = v; return this; }, getValue: () => (data[r - 1] || [])[c - 1], setFontWeight() { return this; }, setBackground() { return this; } };
     },
     getDataRange: () => ({ getValues: () => data.map(r => r.slice()) }),
     getActiveRange: () => ({ getRow: () => 2 }),
@@ -28,7 +28,7 @@ const ctx = {
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
   UrlFetchApp: { fetch: (u) => { fetches.push(u); const b = { name: '', setName(n) { this.name = n; return this; }, copyBlob() { return Object.assign({}, this); } }; return { getResponseCode: () => (globalThis.QR_DOWN ? 503 : 200), getBlob: () => b }; } },
   MailApp: { getRemainingDailyQuota: () => 100, sendEmail: m => mails.push(m) },
-  Utilities: { formatDate: (d, tz, f) => f === 'H' ? '12' : '181126', newBlob: (bytes, type, name) => ({ bytes, type, name, setName(n) { this.name = n; return this; }, copyBlob() { return Object.assign({}, this); } }), getUuid: () => 'aaaabbbb-cccc-dddd-eeee-ffff00001111' },
+  Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (a, s) => Array.from(new Int8Array(require('crypto').createHash(a).update(s).digest())), formatDate: (d, tz, f) => f === 'H' ? '12' : '181126', newBlob: (bytes, type, name) => ({ bytes, type, name, setName(n) { this.name = n; return this; }, copyBlob() { return Object.assign({}, this); } }), getUuid: () => 'aaaabbbb-cccc-dddd-eeee-ffff00001111' },
   ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create() {} }) }) }) },
   ContentService: { createTextOutput: t => ({ t, setMimeType() { return JSON.parse(t); } }), MimeType: { JSON: 'json' } },
 };

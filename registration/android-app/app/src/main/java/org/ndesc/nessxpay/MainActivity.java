@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
     private TextView status, checkResult, scanLine, testLine;
     private EditText url, key, tester, testAmount;
     private Switch onOff;
-    private Button allowSms, allowNotes, allowBattery, resend;
+    private Button allowSms, allowNotes, allowBattery, allowWake, resend;
+    private TextView logView;
     private LinearLayout list;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -98,6 +99,8 @@ public class MainActivity extends Activity {
             }
         });
         col.addView(allowBattery);
+        allowWake = button("Allow notification access (keeps the app awake)", v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        col.addView(allowWake);
 
         col.addView(heading("Setup"));
         col.addView(text("Web app link (ends in /exec)", 14, false));
@@ -134,11 +137,20 @@ public class MainActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         col.addView(list);
 
+        col.addView(heading("What happened"));
+        col.addView(text("For finding out why a payment was late. Newest first.", 13, false));
+        col.addView(button("Copy this list", v -> getSystemService(ClipboardManager.class)
+                .setPrimaryClip(ClipData.newPlainText("NESSX log", Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n" + store.log()))));
+        logView = text("", 12, false);
+        logView.setTextIsSelectable(true);
+        col.addView(logView);
+
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
 
         if (!hasSms()) requestPermissions(SMS_PERMS, 1);
+        logWhyStopped();
         startWatching();
     }
 
@@ -153,6 +165,20 @@ public class MainActivity extends Activity {
         if (!store.configured() || !store.enabled() || !hasSms()) return;
         ListenerService.start(this);
         ScanWorker.schedule(this);
+        WatchReceiver.schedule(this);
+    }
+
+    /** Android 11 and newer say why the app was last stopped, for example by the phone's battery saver. */
+    private void logWhyStopped() {
+        store.log("App opened");
+        if (Build.VERSION.SDK_INT < 30) return;
+        android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+        for (android.app.ApplicationExitInfo x : am.getHistoricalProcessExitReasons(null, 0, 3)) {
+            if (x.getTimestamp() <= store.lastExit()) continue;
+            store.log("Android says the app was stopped at " + when.format(new Date(x.getTimestamp())) + ", reason " + x.getReason()
+                    + (x.getDescription() == null ? "" : " (" + x.getDescription() + ")"));
+        }
+        store.setLastExit(System.currentTimeMillis());
     }
 
     private void checkInbox() {
@@ -160,6 +186,7 @@ public class MainActivity extends Activity {
         refresh();
         new Thread(() -> {
             int n = InboxScanner.scan(this);
+            Outbox.now(this, "Check now button", null);
             store.setLastCheck(n == 0 ? "Inbox checked: nothing new (" + when.format(new Date()) + ")"
                     : "Inbox checked: found " + n + " new payment SMS, sending now (" + when.format(new Date()) + ")");
             runOnUiThread(this::refresh);
@@ -191,7 +218,7 @@ public class MainActivity extends Activity {
         if (!store.enabled()) { testLine.setText("Switch sending on first."); return; }
         store.setTester(from);
         String trx = TestSms.newTrx(new java.util.Random());
-        if (minutes == 0) TestReceiver.send(this, amount, from, trx); else TestReceiver.later(this, minutes, amount, from, trx);
+        if (minutes == 0) TestReceiver.send(this, amount, from, trx, null); else TestReceiver.later(this, minutes, amount, from, trx);
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("TrxID", trx));
         testLine.setText("TrxID " + trx + " (copied), " + amount + " Tk from " + from + ".\n" + (minutes == 0 ? "Sent just now."
                 : "Due at " + when.format(new Date(System.currentTimeMillis() + minutes * 60_000L)) + ". Lock the phone and watch the Payments tab.")
@@ -218,11 +245,14 @@ public class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ? View.VISIBLE : View.GONE);
         PowerManager pm = getSystemService(PowerManager.class);
         allowBattery.setVisibility(pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+        allowWake.setVisibility(WakeService.allowed(this) ? View.GONE : View.VISIBLE);
+        if (!store.log().contentEquals(logView.getText())) logView.setText(store.log());
         if (onOff.isChecked() != store.enabled()) onOff.setChecked(store.enabled());
 
         if (!store.configured()) setStatus("Not set up: paste the link and the key below", AMBER);
         else if (!sms) setStatus("Off: this app can't read SMS yet", RED);
         else if (!store.enabled()) setStatus("Off: switched off", AMBER);
+        else if (!WakeService.allowed(this)) setStatus("On, but this phone may delay payments. Tap Allow notification access", AMBER);
         else if (allowBattery.getVisibility() == View.VISIBLE) setStatus("On, but this phone may delay payments. Tap Allow running in the background", AMBER);
         else setStatus("On: payment SMS go to the sheet", GREEN);
         long ls = store.lastScan();

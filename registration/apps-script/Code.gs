@@ -19,12 +19,16 @@ var SHEETS = {
   UNREAD: 'Unread SMS',
   SETTINGS: 'Settings',
   DASH: 'Dashboard',
+  BAL: 'Balance log',
 };
 
 var REG_COLS = ['Reg ID', 'Submitted', 'Status', 'Pass', 'Name', 'Email', 'Phone', 'Institution', 'Class',
   'Category', 'Segments', 'Team code', 'Parent name', 'Parent phone', 'Wallet', 'TrxID', 'Paid from',
   'Participant ID', 'Check code', 'Pass email', 'Review reason', 'Team notes'];
-var PAY_COLS = ['Received', 'Wallet', 'Kind', 'Amount', 'From', 'TrxID', 'SMS time', 'Used by'];
+var PAY_COLS = ['Received', 'Wallet', 'Kind', 'Amount', 'From', 'TrxID', 'SMS time', 'Used by', 'Balance check'];
+var BAL_COLS = ['Received', 'TrxID', 'Before (code)', 'After (code)', 'State'];
+/** The trial script sets this to true: its pretend SMS all say "Balance Tk 0.00". */
+var SKIP_ZERO_BALANCE = false;
 
 var DEFAULT_SETTINGS = [
   ['Registration open', 'FALSE', 'TRUE or FALSE. This is the real on/off switch: FALSE refuses every registration.'],
@@ -171,15 +175,18 @@ function handleRegister(b) {
 // ---------------------------------------------------------------- status lookup
 
 function handleStatus(b) {
-  var phone = normPhone(b.phone), trx = normTrx(b.trxId), email = clean(b.email, 120).toLowerCase();
-  if (!phone || (!trx && !email)) return { ok: false, error: 'Enter your phone number and your TrxID (or email for a free registration).' };
-  var cache = CacheService.getScriptCache(), looks = Number(cache.get('look-' + phone) || 0);
-  if (looks >= 20) return { ok: false, error: 'Too many checks for this number. Please try again in 10 minutes.' };
-  cache.put('look-' + phone, String(looks + 1), 600);
+  var phone = normPhone(b.phone), trx = normTrx(b.trxId), email = clean(b.email, 120).toLowerCase(), regId = clean(b.regId, 20);
+  if (!phone || (!trx && !email && !regId)) return { ok: false, error: 'Enter your phone number and your TrxID (or email for a free registration).' };
+  // The page that just registered asks again every few seconds with its own Reg ID, so that has its own, higher limit.
+  var cache = CacheService.getScriptCache(), lookKey = 'look-' + (regId ? 'r-' : '') + phone, looks = Number(cache.get(lookKey) || 0);
+  if (looks >= (regId ? 90 : 20)) return { ok: false, error: 'Too many checks for this number. Please try again in 10 minutes.' };
+  cache.put(lookKey, String(looks + 1), 600);
 
   // Paid: phone and TrxID. Email only works for free passes, so knowing someone's email is not enough.
   var match = readRegs().filter(function (x) {
-    return x.phone === phone && x.status !== 'Cancelled' && (x.pass === 'online' ? email && x.email === email : trx && x.trxId === trx);
+    if (x.phone !== phone || x.status === 'Cancelled') return false;
+    if (regId) return x.id === regId;
+    return (x.pass === 'online' ? email && x.email === email : trx && x.trxId === trx);
   });
   if (!match.length) return { ok: false, error: 'No registration found with those details.' };
 
@@ -194,6 +201,11 @@ function handleStatus(b) {
     reason: r.status === 'Needs review' ? 'Our team is checking your payment.' : '',
     pending: verified.length ? match.length - verified.length : 0,
     resent: false,
+    // The pass itself, so the website can show it. Needs the Reg ID or the TrxID: for a free pass, a phone
+    // number and an email are too easy to guess, so that QR only goes to the email.
+    passes: verified.filter(function (x) { return regId || x.pass !== 'online'; }).map(function (x) {
+      return { name: x.name, pass: x.pass, participantId: x.participantId, code: x.checkCode };
+    }),
   };
   if (!b.resend || !verified.length) return out;
 
@@ -227,7 +239,12 @@ function handleSms(b) {
   var props = PropertiesService.getScriptProperties();
   props.setProperty('lastSmsMs', String(Date.now()));
 
-  if (p.ignored) return { ok: true, ignored: true };
+  if (p.ignored) {
+    // Money going out also changes the balance, so the next payment still adds up.
+    var out = readMove(b.text);
+    if (out) noteMove(out);
+    return { ok: true, ignored: true };
+  }
   if (!p.ok) {
     sheet(SHEETS.UNREAD).appendRow([new Date(), asText(p.raw, 2000)]);
     sendAlert('An SMS with a TrxID could not be read', 'It is in the "Unread SMS" tab. If bKash changed its wording, the reader needs an update.\n\n' + p.raw);
@@ -238,7 +255,8 @@ function handleSms(b) {
   try {
     var already = readPays().some(function (x) { return x.trxId === p.trxId; });
     if (!already) {
-      sheet(SHEETS.PAY).appendRow([new Date(), p.wallet, p.kind, p.amount, "'" + p.from, p.trxId, p.time, '']);
+      sheet(SHEETS.PAY).appendRow([new Date(), p.wallet, p.kind, p.amount, "'" + p.from, p.trxId, p.time, '', '']);
+      noteMove(readMove(b.text) || { trxId: p.trxId, before: null, after: null }, true);
       SpreadsheetApp.flush();
     }
   } finally {
@@ -246,6 +264,103 @@ function handleSms(b) {
   }
   runMatcher();
   return { ok: true, trxId: p.trxId };
+}
+
+// ---------------------------------------------------------------- balance check (spots a fake bKash SMS)
+//
+// Every bKash SMS gives the balance after it. A real one must start where the last one ended. Somebody who
+// fakes an SMS can't know the balance, so theirs won't join up and is held for a person to look at.
+// The check starts when an organiser types the balance once (NESSX menu). Balances are kept only as codes.
+
+function balanceCode(paisa) {
+  if (paisa === null || paisa < 0) return '';
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, settings()['SMS key'] + '|' + paisa);
+  return d.slice(0, 8).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('').replace(/^/, 'b'); // starts with a letter, so the sheet keeps it as text
+}
+
+function readMoves() {
+  var sh = sheet(SHEETS.BAL);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().map(function (v, i) {
+    return { row: i + 1, trxId: String(v[1]), before: String(v[2]), after: String(v[3]), state: String(v[4]) };
+  }).slice(1).filter(function (m) { return m.trxId; });
+}
+
+/** Saves one balance change and re-checks the ones that were held. locked: the caller already has the script lock. */
+function noteMove(move, locked) {
+  if (SKIP_ZERO_BALANCE && move.after === 0) return;
+  var lock = LockService.getScriptLock();
+  if (!locked) lock.waitLock(20000);
+  try {
+    var moves = readMoves();
+    if (!moves.some(function (m) { return m.state === 'OK'; })) return; // not started yet
+    if (moves.some(function (m) { return m.trxId === move.trxId; })) return;
+    var m = { trxId: move.trxId, before: balanceCode(move.before), after: balanceCode(move.after), state: 'Check' };
+    sheet(SHEETS.BAL).appendRow([new Date(), m.trxId, m.before, m.after, m.state]);
+    settleBalances();
+  } finally {
+    if (!locked) lock.releaseLock();
+  }
+}
+
+/** Call with the script lock held. Writes what joined up, and the Balance check column in Payments. */
+function settleBalances() {
+  var moves = readMoves();
+  joinBalances(moves).forEach(function (m) { sheet(SHEETS.BAL).getRange(m.row, 5).setValue('OK'); });
+  var state = {};
+  moves.forEach(function (m) { state[m.trxId] = m.state; });
+  var c = PAY_COLS.indexOf('Balance check') + 1;
+  readPays().forEach(function (p) { if (state[p.trxId] && state[p.trxId] !== p.check) sheet(SHEETS.PAY).getRange(p.row, c).setValue(state[p.trxId]); });
+}
+
+/** NESSX menu: start the check, or start it again after money moved without an SMS. */
+function setBalance() {
+  var ui = SpreadsheetApp.getUi();
+  var a = ui.prompt('bKash balance', 'Open the bKash app on the payment phone and type the balance it shows now, for example 1250.50', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  var tk = Number(String(a.getResponseText()).replace(/[^\d.]/g, ''));
+  if (!String(a.getResponseText()).match(/\d/) || !(tk >= 0)) return ui.alert('That is not an amount.');
+  startBalance(Math.round(tk * 100));
+  ui.alert('Done. A payment that does not add up is now held for you to check.');
+}
+
+function startBalance(paisa) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    sheet(SHEETS.BAL).appendRow([new Date(), 'START' + Date.now(), '', balanceCode(paisa), 'OK']);
+    settleBalances();
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  runMatcher();
+}
+
+/** NESSX menu: you found the selected payment in the bKash app, so it is real. */
+function acceptPayment() {
+  var sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== SHEETS.PAY) throw new Error('Select the payment in the Payments tab first.');
+  var row = sh.getActiveRange().getRow();
+  var p = readPays().filter(function (x) { return x.row === row; })[0];
+  if (!p || p.check !== 'Check') throw new Error('This payment is not waiting for a balance check.');
+  acceptPaymentTrx(p.trxId);
+}
+
+function acceptPaymentTrx(trxId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    readMoves().forEach(function (m) { if (m.trxId === trxId) sheet(SHEETS.BAL).getRange(m.row, 5).setValue('OK'); });
+    settleBalances();
+    readRegs().forEach(function (r) {
+      if (r.trxId === trxId && r.status === 'Needs review' && r.reviewReason === BALANCE_REASON) sheet(SHEETS.REG).getRange(r.row, col('Status')).setValue('Waiting');
+    });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  runMatcher();
 }
 
 // ---------------------------------------------------------------- matching (also runs every 5 minutes)
@@ -424,6 +539,8 @@ function updateDashboard() {
   var fmt = function (ms) { return ms ? Utilities.formatDate(new Date(ms), 'Asia/Dhaka', 'd MMM HH:mm') : 'none yet'; };
   [
     ['Needs review (a person must act)', count(function (r) { return r.status === 'Needs review'; })],
+    ['Payments held: the bKash balance does not add up', readPays().filter(function (p) { return p.hold; }).length],
+    ['Balance check', readMoves().some(function (m) { return m.state === 'OK'; }) ? 'On' : 'Off: start it from the NESSX menu'],
     ['Emails failed (a person must act)', count(function (r) { return /^Failed/.test(r.emailState); })],
     ['Verified but no email recorded', count(function (r) { return r.status === 'Verified' && !r.emailState; })],
     ['Passes accepted by Google (not proof of delivery)', count(function (r) { return /^Sent/.test(r.emailState); })],
@@ -598,7 +715,7 @@ function readRegs() {
       name: String(v[4]), email: String(v[5]), phone: normPhone(v[6]), institution: String(v[7]), className: String(v[8]),
       category: String(v[9]), segments: String(v[10]), teamCode: String(v[11]), wallet: String(v[14]),
       trxId: normTrx(v[15]), sender: normPhone(v[16]), participantId: String(v[17]), checkCode: String(v[18]),
-      emailState: String(v[19]),
+      emailState: String(v[19]), reviewReason: String(v[20] || ''),
     });
   }
   return out;
@@ -610,7 +727,8 @@ function readPays() {
   for (var i = 1; i < vals.length; i++) {
     var v = vals[i];
     if (!v[5]) continue;
-    out.push({ row: i + 1, wallet: String(v[1]), kind: String(v[2]), amount: Number(v[3]), from: normPhone(v[4]), trxId: normTrx(v[5]) });
+    out.push({ row: i + 1, wallet: String(v[1]), kind: String(v[2]), amount: Number(v[3]), from: normPhone(v[4]), trxId: normTrx(v[5]),
+      receivedMs: new Date(v[0]).getTime(), check: String(v[8] || ''), hold: String(v[8] || '') === 'Check' });
   }
   return out;
 }
@@ -682,6 +800,10 @@ function setup() {
   make(SHEETS.PAY, PAY_COLS);
   make(SHEETS.UNREAD, ['Received', 'SMS text']);
   make(SHEETS.DASH, ['What', 'Now']);
+  make(SHEETS.BAL, BAL_COLS);
+  // Sheets made before the balance check have no heading for its column.
+  var pay = sheet(SHEETS.PAY), c = PAY_COLS.indexOf('Balance check') + 1;
+  if (!pay.getRange(1, c).getValue()) pay.getRange(1, c).setValue('Balance check').setFontWeight('bold').setBackground('#f3f3f3');
   var set = make(SHEETS.SETTINGS, ['Setting', 'Value', 'Notes']);
   var have = set.getDataRange().getValues().map(function (v) { return v[0]; });
   DEFAULT_SETTINGS.forEach(function (d) { if (have.indexOf(d[0]) < 0) set.appendRow(d); });
@@ -739,5 +861,8 @@ function onOpen() {
     .addSeparator()
     .addItem('Send failed emails again', 'retryFailedEmails')
     .addItem('Send passes that were never emailed', 'queueMissingPasses')
+    .addSeparator()
+    .addItem('Type the bKash balance (spots fake payments)', 'setBalance')
+    .addItem('The selected payment is real', 'acceptPayment')
     .addToUi();
 }

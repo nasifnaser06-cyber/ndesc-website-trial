@@ -14,6 +14,7 @@ The full process and the risks are in the "NESSX automated registration and paym
 | `tests/logic.test.js` | 35 checks of the rules. |
 | `tests/flow.test.js` | 36 checks of the whole flow, with fake Google services. |
 | `tests/email.test.js` | 5 checks of the pass email for online and team passes, and the QR picture. |
+| `tests/balance.test.js` | 25 checks of the fake-payment check and the pass shown on the website. |
 | `tests/queue.test.js` | 46 checks of the email queue, retries, daily limit, resends, teams and abuse. |
 | `tests/mock-server.js` | A stand-in for the web app at `http://localhost:8078`, to try the Register page locally. |
 
@@ -76,6 +77,14 @@ Do these in order, ideally on a copy of the sheet first.
 - At most 20 "checking your payment" emails go out a day (**Payment notes a day**), so fake forms cannot use up the allowance. Everyone is still in Needs review.
 - After a Google fault an email is tried again after 10 minutes, 30 minutes, 2 hours and 6 hours, then marked Failed. Reaching the daily limit does not count as a try.
 - "Sent" means Google accepted the email. A wrong address still bounces to the club inbox.
+
+## Spotting a fake bKash SMS
+
+Every bKash SMS gives the balance after it. In the sheet, NESSX > **Type the bKash balance** starts the check. After that, a payment whose balance does not follow on from the last one says **Check** in Payments and nobody is verified by it. After 15 minutes the registration goes to Needs review.
+
+- Look for the TrxID in the bKash app. If it is there, select the payment in Payments and use NESSX > **The selected payment is real**.
+- If money moved without an SMS, type the new balance again.
+- Balances are stored only as codes that nobody can read.
 
 ## Known limits
 

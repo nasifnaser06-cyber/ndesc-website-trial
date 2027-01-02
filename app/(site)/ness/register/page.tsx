@@ -6,7 +6,7 @@ import { getEvent } from "@/content/events";
 import RegisterForm, { type SegOption } from "@/components/RegisterForm";
 
 const title = "Registration for 10th National Earth and Space Summit";
-const lead = "Pick your pass, pay by bKash, and get your pass by email.";
+const lead = "Pick your pass, pay by bKash, and download your pass.";
 
 export async function generateMetadata() {
   const lang: Locale = "en";

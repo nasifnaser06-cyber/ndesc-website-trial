@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import PassCard, { type PassInfo } from "@/components/PassCard";
 
 export type SegOption = { name: string; cats: string[]; online: boolean; team: boolean };
 type Pass = "solo" | "team" | "online";
 type Live = { open: boolean; bkash: string; nagad: string; prices: Record<Pass, number> };
-type Result = { regId: string; status: string; teamCode?: string; newTeam?: boolean };
+type Result = { regId: string; phone: string; online: boolean; status: string; teamCode?: string; newTeam?: boolean };
+/** Kept in this tab only, so a phone that reloads the page still finds the pass. Gone when the tab is closed. */
+const SAVED = "nessx-registration";
 
 const PHONE = /^01[3-9]\d{8}$/;
 const TRX = /^[A-Z0-9]{8,12}$/;
@@ -74,6 +77,15 @@ export default function RegisterForm({
   const errorBox = useRef<HTMLDivElement>(null);
   const draft = !endpoint;
 
+  // Back after a reload: show the registration made in this tab.
+  useEffect(() => {
+    if (!endpoint || paused) return;
+    try {
+      const r = JSON.parse(sessionStorage.getItem(SAVED) || "null");
+      if (r?.regId && r?.phone) setDone(r);
+    } catch { /* nothing saved */ }
+  }, [endpoint, paused]);
+
   // Live numbers, prices and open/closed from the sheet's Settings tab.
   useEffect(() => {
     if (!endpoint) return;
@@ -134,7 +146,11 @@ export default function RegisterForm({
     setBusy(true);
     try {
       const d = await call(endpoint!, body);
-      if (d.ok) setDone({ regId: d.regId, status: d.status, teamCode: d.teamCode, newTeam: d.newTeam });
+      if (d.ok) {
+        const r: Result = { regId: d.regId, phone: body.phone, online: pass === "online", status: d.status, teamCode: d.teamCode, newTeam: d.newTeam };
+        try { sessionStorage.setItem(SAVED, JSON.stringify(r)); } catch { /* private mode: the pass still shows now */ }
+        setDone(r);
+      }
       else { setErrors(d.errors || [d.error || "Something went wrong. Please try again."]); errorBox.current?.focus(); }
     } catch {
       setErrors(["We couldn't reach the registration system. Check your internet and try again. You have not been charged twice: your payment is safe."]);
@@ -144,27 +160,12 @@ export default function RegisterForm({
     }
   }
 
-  if (done) {
-    return (
-      <div className="surface reg-done" role="status" aria-live="polite">
-        <h2>{done.status === "Verified" ? "You're registered" : "Registration received"}</h2>
-        <p>Registration <strong>{done.regId}</strong>.</p>
-        {done.status === "Verified" ? (
-          <p>Your pass is on its way to your email. Check your spam folder if you don't see it in a few minutes.</p>
-        ) : done.status === "Needs review" ? (
-          <p>We couldn't match your payment automatically, so our team will check it by hand, usually within a day. You don't need to pay again.</p>
-        ) : (
-          <p>We're matching your payment now. Your pass usually arrives by email within a few minutes. Please don't pay again.</p>
-        )}
-        {done.teamCode && (
-          <p className="reg-code">
-            Team code: <strong>{done.teamCode}</strong>
-            {done.newTeam && <span className="small muted"> Share this with your teammates. They type it in when they register.</span>}
-          </p>
-        )}
-        <p><a href={nessHref}>Back to NESS X</a></p>
-      </div>
-    );
+  if (done && endpoint) {
+    return <Done result={done} endpoint={endpoint} trial={trial} nessHref={nessHref} onAnother={() => {
+      try { sessionStorage.removeItem(SAVED); } catch { /* nothing saved */ }
+      setDone(null);
+      setErrors([]);
+    }} />;
   }
 
   return (
@@ -213,7 +214,7 @@ export default function RegisterForm({
           <div className="reg-grid">
             <div><label htmlFor="name">Full name</label><input id="name" name="name" autoComplete="name" required /></div>
             <div><label htmlFor="phone">Mobile number</label><input id="phone" name="phone" inputMode="tel" autoComplete="tel" placeholder="e.g. 01712345678" required /></div>
-            <div><label htmlFor="email">Email (your pass is sent here)</label><input id="email" name="email" type="email" autoComplete="email" required /></div>
+            <div><label htmlFor="email">Email (a copy of your pass is sent here)</label><input id="email" name="email" type="email" autoComplete="email" required /></div>
             <div><label htmlFor="institution">School or college</label><input id="institution" name="institution" autoComplete="organization" required /></div>
             <div>
               <label htmlFor="className">Class</label>
@@ -316,7 +317,79 @@ export default function RegisterForm({
         </fieldset>
       </form>
 
-      <StatusCheck endpoint={endpoint} paused={paused} />
+      <StatusCheck endpoint={endpoint} paused={paused} trial={trial} />
+    </div>
+  );
+}
+
+/** Seconds between checks: often at first, then slower, so many people waiting don't overload the sheet. */
+const WAITS = [3, 5, 8, 12, 15, 20, 30];
+const STOP_AFTER_MS = 15 * 60 * 1000;
+
+/** After registering: waits for the payment to match, then shows the pass. */
+function Done({ result, endpoint, trial, nessHref, onAnother }: { result: Result; endpoint: string; trial: boolean; nessHref: string; onAnother: () => void }) {
+  const [status, setStatus] = useState(result.status);
+  const [passes, setPasses] = useState<PassInfo[]>([]);
+  const [resting, setResting] = useState(false);
+  const [round, setRound] = useState(0);
+  const finished = passes.length > 0;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ block: "start" }); }, []);
+
+  const ask = useCallback(async () => {
+    try {
+      const d = await call(endpoint, { action: "status", regId: result.regId, phone: result.phone });
+      if (d.ok) { setStatus(d.status); if (d.passes?.length) setPasses(d.passes); }
+    } catch { /* no internet for a moment: the next check tries again */ }
+  }, [endpoint, result.regId, result.phone]);
+
+  useEffect(() => {
+    if (finished) return;
+    const started = Date.now();
+    let n = 0, stop = false, timer: ReturnType<typeof setTimeout> | undefined;
+    const next = () => {
+      if (stop) return;
+      if (Date.now() - started > STOP_AFTER_MS) { setResting(true); return; }
+      timer = setTimeout(async () => { if (!document.hidden) await ask(); next(); }, WAITS[Math.min(n++, WAITS.length - 1)] * 1000);
+    };
+    ask().then(next);
+    // Coming back from the bKash app: look straight away.
+    const back = () => { if (!document.hidden) ask(); };
+    document.addEventListener("visibilitychange", back);
+    return () => { stop = true; clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
+  }, [ask, finished, round]);
+
+  return (
+    <div className="surface reg-done" ref={box}>
+      <div role="status" aria-live="polite">
+        <h2>{finished ? "You're registered" : status === "Needs review" ? "We're checking your payment" : status === "Verified" ? "You're registered" : "Registration received"}</h2>
+        {finished ? (
+          <p>Here is your pass. Download it now and keep it on your phone. We&apos;ll email you a copy too.</p>
+        ) : status === "Verified" ? (
+          <p>Getting your pass ready.</p>
+        ) : status === "Needs review" ? (
+          <p>We couldn&apos;t match your payment automatically, so our team will check it by hand, usually within a day. You don&apos;t need to pay again. Your pass will come by email, or you can look for it here with Check my registration.</p>
+        ) : resting ? (
+          <p>Your payment hasn&apos;t shown up yet. Please don&apos;t pay again. Check that the TrxID was right, then look again.</p>
+        ) : (
+          <p>We&apos;re matching your payment now. <strong>Keep this page open</strong> and your pass will appear here, usually within a few minutes. Please don&apos;t pay again.</p>
+        )}
+      </div>
+      {passes.map((p) => <PassCard key={p.participantId} pass={p} trial={trial} />)}
+      {resting && !finished && (
+        <div className="actions"><button className="btn" type="button" onClick={() => { setResting(false); setRound((r) => r + 1); }}>Look again</button></div>
+      )}
+      <p>Registration number: <strong>{result.regId}</strong></p>
+      {result.teamCode && (
+        <p className="reg-code">
+          Team code: <strong>{result.teamCode}</strong>
+          {result.newTeam && <span className="small muted"> Share this with your teammates. They type it in when they register.</span>}
+        </p>
+      )}
+      <div className="actions">
+        <button className="btn btn-secondary" type="button" onClick={onAnother}>Register another person</button>
+        <a href={nessHref}>Back to NESS X</a>
+      </div>
     </div>
   );
 }
@@ -329,8 +402,9 @@ const RESEND_NOTE: Record<string, string> = {
   recent: " Your pass was sent recently. Check your spam folder, or try again later.",
 };
 
-function StatusCheck({ endpoint, paused = false }: { endpoint: string | null; paused?: boolean }) {
+function StatusCheck({ endpoint, paused = false, trial = false }: { endpoint: string | null; paused?: boolean; trial?: boolean }) {
   const [msg, setMsg] = useState("");
+  const [passes, setPasses] = useState<PassInfo[]>([]);
   const [busy, setBusy] = useState(false);
   async function check(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -339,10 +413,12 @@ function StatusCheck({ endpoint, paused = false }: { endpoint: string | null; pa
     if (paused) return;
     if (!endpoint) { setMsg("This page is a draft, so there is nothing to check yet."); return; }
     setBusy(true);
+    setPasses([]);
     try {
       const d = await call(endpoint, { action: "status", phone: normPhone(String(f.get("sphone") || "")), trxId: normTrx(String(f.get("strx") || "")), email: String(f.get("semail") || ""), resend });
+      if (d.ok && d.passes?.length) setPasses(d.passes);
       if (!d.ok) setMsg(d.error || "Not found.");
-      else if (d.status === "Verified") setMsg(`Verified. Participant ID ${d.participantId}.${d.pending ? ` ${d.pending} more with these details still waiting.` : ""}${RESEND_NOTE[String(d.emailStatus ?? "")] ?? ""}`);
+      else if (d.status === "Verified") setMsg(`Verified. Participant ID ${d.participantId}.${d.pending ? ` ${d.pending} more with these details still waiting.` : ""}${RESEND_NOTE[String(d.emailStatus ?? "")] ?? ""}${d.passes?.length ? "" : " Your pass with the QR is in your email."}`);
       else if (d.status === "Needs review") setMsg("Our team is checking your payment by hand. You don't need to pay again.");
       else setMsg("Waiting for your payment to be matched. This usually takes a few minutes after paying.");
     } catch {
@@ -368,6 +444,7 @@ function StatusCheck({ endpoint, paused = false }: { endpoint: string | null; pa
         <p aria-live="polite" className="reg-status-msg">{msg}</p>
         </fieldset>
       </form>
+      {passes.map((p) => <PassCard key={p.participantId} pass={p} trial={trial} />)}
     </section>
   );
 }

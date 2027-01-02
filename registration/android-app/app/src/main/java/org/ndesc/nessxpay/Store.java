@@ -123,10 +123,30 @@ public final class Store {
         return out;
     }
 
+    /** What happened and when, newest first, so a delay on a locked phone can be explained afterwards. */
+    public void log(String what) {
+        synchronized (LOCK) {
+            String line = new java.text.SimpleDateFormat("d MMM HH:mm:ss", java.util.Locale.ENGLISH).format(new java.util.Date()) + "  " + what;
+            String[] old = p.getString("log", "").split("\n");
+            StringBuilder b = new StringBuilder(line);
+            for (int i = 0; i < old.length && i < 79; i++) if (!old[i].isEmpty()) b.append('\n').append(old[i]);
+            p.edit().putString("log", b.toString()).commit();
+        }
+    }
+    public String log() { return p.getString("log", ""); }
+
+    /** Logs when the minute-by-minute check was silent for a while: the phone froze the app. */
+    public void noteGap(String who) {
+        long gap = lastScan() == 0 ? 0 : (System.currentTimeMillis() - lastScan()) / 60_000;
+        if (gap >= 3) log(who + ": the app had been frozen for about " + gap + " min");
+    }
+
     public void setLastCheck(String msg) { p.edit().putString("lastCheck", msg).apply(); }
     public String lastCheck() { return p.getString("lastCheck", ""); }
 
     public void setLastScan(long at, int found) { p.edit().putLong("lastScan", at).putInt("lastScanFound", found).apply(); }
+    public long lastExit() { return p.getLong("lastExit", 0); }
+    public void setLastExit(long at) { p.edit().putLong("lastExit", at).apply(); }
     public long lastScan() { return p.getLong("lastScan", 0); }
     public int lastScanFound() { return p.getInt("lastScanFound", 0); }
 }

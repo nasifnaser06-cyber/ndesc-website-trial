@@ -23,7 +23,8 @@ public class ScanWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        InboxScanner.scan(getApplicationContext());
+        WatchReceiver.schedule(getApplicationContext());
+        Outbox.now(getApplicationContext(), "15-minute backup", null);
         ListenerService.start(getApplicationContext());
         return Result.success();
     }

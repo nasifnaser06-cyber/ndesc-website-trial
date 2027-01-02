@@ -18,9 +18,9 @@ const before = [g.sheets.Registrations.data.length, g.sheets.Payments.data.lengt
 g.ctx.ContentService.createTextOutput = t => { const o = { getContent: () => t, setMimeType: () => o }; return o; };
 const cache = {}; g.ctx.CacheService.getScriptCache = () => ({ get: k => (k === 'settings' ? null : cache[k] || null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } });
 const t = g.ctx.selfTest();
-check('self-test passes', t.total === 19 && t.failed === 0, t.results.filter(x => x[0] === 'FAIL'));
+check('self-test passes', t.total === 21 && t.failed === 0, t.results.filter(x => x[0] === 'FAIL'));
 check('self-test leaves nothing behind', JSON.stringify(before) === JSON.stringify([g.sheets.Registrations.data.length, g.sheets.Payments.data.length, g.mails.length]), before);
-check('results tab', g.sheets['Test results'].data.length === 20);
+check('results tab', g.sheets['Test results'].data.length === 22 && g.sheets['Balance log'].data.length === 1);
 vm.runInContext("decide = function () { return { verify: [], review: [] }; }", g.ctx);
 check('self-test notices a broken system', g.ctx.selfTest().failed > 5);
 console.log(`${pass}/${pass + fail} checks passed`); process.exit(fail ? 1 : 0);

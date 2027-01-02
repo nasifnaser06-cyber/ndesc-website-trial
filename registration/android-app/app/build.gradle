@@ -13,8 +13,8 @@ android {
         applicationId 'org.ndesc.nessxpay.trial' // trial copy: installs next to the real app
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '2.2-trial'
+        versionCode 4
+        versionName '2.3-trial'
     }
 
     signingConfigs {

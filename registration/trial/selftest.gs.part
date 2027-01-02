@@ -65,6 +65,17 @@ function selfTest() {
     check('A payment with the wrong SMS key is refused', function () { return sms(12, 10, 'wrong').ok === false; });
     check('An OTP message is ignored', function () { return post({ action: 'sms', key: cfg['SMS key'], text: 'Your bKash OTP is 123456' }).ignored === true; });
     check('Email fault: the pass is kept and tried again', function () { reg(13); TEST.down = true; sms(13, 10); TEST.down = false; return /^Retry 1/.test(row(13).emailState); });
+    check('The website can show the pass and its QR', function () {
+      var d = post({ action: 'status', regId: row(1).id, phone: phone(1) });
+      return d.passes.length === 1 && d.passes[0].code === row(1).checkCode && d.passes[0].participantId === row(1).participantId;
+    });
+    check('Real payments add up, a fake one is held', function () {
+      var bal = function (i, after) { return post({ action: 'sms', key: cfg['SMS key'], text: 'You have received Tk 10.00 from ' + phone(i) + '. Fee Tk 0.00. Balance Tk ' + after + '.00. TrxID ' + trx(i) + ' at 01/01/2027 12:00' }); };
+      var start = 5000000 + Math.floor(Math.random() * 4000000);
+      sheet(SHEETS.BAL).appendRow([new Date(), 'ZZT' + run + '9999', '', balanceCode(start * 100), 'OK']);
+      bal(15, start + 10); bal(16, 777);
+      return reg(15).status === 'Verified' && reg(16).status === 'Waiting' && !mails(16).length;
+    });
     check('Registration closed: refused', function () { cfg['Registration open'] = 'FALSE'; var r = reg(14); cfg['Registration open'] = 'TRUE'; return r.ok === false && /closed/.test(r.error); });
   } finally {
     TEST = null;
@@ -85,6 +96,7 @@ function removeTestRows() {
   try {
     readRegs().filter(isTestReg).reverse().forEach(function (r) { sheet(SHEETS.REG).deleteRow(r.row); });
     readPays().filter(function (p) { return /^ZZT[A-Z0-9]{3}\d{4}$/.test(p.trxId); }).reverse().forEach(function (p) { sheet(SHEETS.PAY).deleteRow(p.row); });
+    readMoves().filter(function (m) { return /^ZZT[A-Z0-9]{3}\d{4}$/.test(m.trxId); }).reverse().forEach(function (m) { sheet(SHEETS.BAL).deleteRow(m.row); });
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();

@@ -7,6 +7,8 @@
  *   decide(...)          says which waiting registrations to verify and which to send to review
  */
 
+var BALANCE_REASON = 'The bKash balance does not add up. Look for this TrxID in the bKash app';
+
 var LOGIC = {
   TRX_RE: /^[A-Z0-9]{8,12}$/,
   PHONE_RE: /^01[3-9]\d{8}$/,
@@ -14,6 +16,7 @@ var LOGIC = {
   PASSES: ['solo', 'team', 'online'],
   MAX_TEAM: 3,
   NO_PAYMENT_HOURS: 24,
+  HOLD_MINUTES: 15,
 };
 
 /** "+880 1712-345678", "8801712345678", "01712345678" -> "01712345678" (or "" if it is not a BD mobile). */
@@ -35,7 +38,7 @@ function normTrx(s) {
  *   You have received Tk 1,000.00 from 01XXXXXXXXX. Fee Tk 0.00. Balance Tk 1,075.27. TrxID DK481HDVPG at 04/11/2026 13:38
  * Returns {ok:true, kind, amount, from, trxId, time} for money in,
  *         {ok:false, raw} for an unreadable message that has a TrxID (sent to review),
- *         {ok:false, ignored:true} for everything else (OTPs, offers, money going out). The balance is never kept.
+ *         {ok:false, ignored:true} for everything else (OTPs, offers, money going out). The balance itself is never kept: see readMove.
  */
 function parseBkashSms(text) {
   var t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -60,6 +63,38 @@ function parseBkashSms(text) {
   var outgoing = /^(Cash Out|Send Money|Payment|Bill|Mobile Recharge|Recharge)/i.test(t);
   if (/TrxID/i.test(t) && !/\bOTP\b|\bPIN\b/i.test(t) && !outgoing) return { ok: false, raw: t };
   return { ok: false, ignored: true };
+}
+
+/**
+ * The bKash balance before and after one SMS, in paisa, or null if it can't be read.
+ * Used to spot a fake "bKash" SMS: whoever writes one can't know the real balance.
+ */
+function readMove(text) {
+  var t = String(text || '').replace(/\s+/g, ' ').trim();
+  var num = function (re) { var m = t.match(re); return m ? Math.round(Number(m[1].replace(/,/g, '')) * 100) : null; };
+  var id = t.match(/TrxID:? ([A-Z0-9]{8,12})/i);
+  var amount = num(/\bTk ([\d,]+(?:\.\d{1,2})?)/i), after = num(/Balance:? Tk ([\d,]+(?:\.\d{1,2})?)/i), fee = num(/Fee Tk ([\d,]+(?:\.\d{1,2})?)/i) || 0;
+  if (!id || amount === null || after === null) return null;
+  var moneyIn = /^(Cash In|You have received)/i.test(t);
+  return { trxId: id[1].toUpperCase(), before: moneyIn ? after - amount + fee : after + amount + fee, after: after };
+}
+
+/**
+ * Marks the moves that join up with a balance we already trust.
+ * moves: [{before, after, state}], state 'OK' or 'Check'. Changes state in place, returns the moves that became OK.
+ * SMS can arrive in the wrong order, so a move may join on either side.
+ */
+function joinBalances(moves) {
+  var became = [], again = true;
+  while (again) {
+    again = false;
+    moves.forEach(function (m) {
+      if (m.state === 'OK' || !m.before || !m.after) return;
+      var joins = moves.some(function (o) { return o.state === 'OK' && (o.after === m.before || (o.before && o.before === m.after)); });
+      if (joins) { m.state = 'OK'; became.push(m); again = true; }
+    });
+  }
+  return became;
 }
 
 /**
@@ -126,6 +161,7 @@ function validateRegistration(r) {
  *    typed. On a Cash In the number is the agent's shop, so it is not checked.
  *  - Wrong amount, a TrxID already used, or a different sender go to review straight away.
  *  - No payment found 24 hours after registering goes to review.
+ *  - A payment whose bKash balance does not add up waits 15 minutes (an SMS may be late), then goes to review.
  */
 function decide(regs, pays, prices, nowMs) {
   var verify = [], review = [];
@@ -153,6 +189,10 @@ function decide(regs, pays, prices, nowMs) {
       if (nowMs - r.createdMs > LOGIC.NO_PAYMENT_HOURS * 3600 * 1000) {
         review.push({ id: r.id, reason: 'No payment with this TrxID after 24 hours' });
       }
+      return;
+    }
+    if (p.hold) {
+      if (nowMs - p.receivedMs > LOGIC.HOLD_MINUTES * 60 * 1000) review.push({ id: r.id, reason: BALANCE_REASON });
       return;
     }
     var price = prices[r.pass];
@@ -202,5 +242,5 @@ function decide(regs, pays, prices, nowMs) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { LOGIC: LOGIC, passIncludes: passIncludes, normPhone: normPhone, normTrx: normTrx, parseBkashSms: parseBkashSms, validateRegistration: validateRegistration, decide: decide };
+  module.exports = { LOGIC: LOGIC, passIncludes: passIncludes, normPhone: normPhone, normTrx: normTrx, parseBkashSms: parseBkashSms, readMove: readMove, joinBalances: joinBalances, BALANCE_REASON: BALANCE_REASON, validateRegistration: validateRegistration, decide: decide };
 }

@@ -39,6 +39,31 @@ public class ForwardWorker extends Worker {
         WorkManager.getInstance(c).enqueueUniqueWork("sms-" + id, ExistingWorkPolicy.REPLACE, req);
     }
 
+    private static final Object SENDING = new Object();
+
+    private static String label(String text) {
+        String amount = SmsFilter.amount(text);
+        return (amount.isEmpty() ? "" : "Tk " + amount + "  ") + SmsFilter.trxId(text);
+    }
+
+    /** Sends one payment now. Returns null if it was already sent. Used by Outbox and by this worker. */
+    static Sender.Result sendOne(Context c, long id, String from, String text) {
+        synchronized (SENDING) {
+            Store store = new Store(c);
+            for (org.json.JSONObject o : store.withStatus(Store.SENT)) if (o.optLong("id") == id) return null;
+            Sender.Result r = Sender.sendSms(store.url(), store.key(), from, text);
+            store.log((r.ok ? "Sent " : "Could not send ") + label(text) + (r.ok ? "" : ": " + r.message));
+            if (r.ok) {
+                store.update(id, Store.SENT, r.message);
+                Notifier.show(c, (int) (id % 100000), "Payment sent to sheet", label(text) + "\n" + r.message);
+            } else if (r.permanent) {
+                store.update(id, Store.FAILED, r.message);
+                Notifier.show(c, (int) (id % 100000), "Payment NOT sent: open the app", label(text) + "\n" + r.message);
+            }
+            return r;
+        }
+    }
+
     /** Android 11 and older show this small notification while an urgent job runs. */
     @NonNull
     @Override
@@ -54,19 +79,12 @@ public class ForwardWorker extends Worker {
         long id = getInputData().getLong("id", 0);
         String from = getInputData().getString("from");
         String text = getInputData().getString("text");
-        String trx = SmsFilter.trxId(text);
-        String amount = SmsFilter.amount(text);
-        String label = (amount.isEmpty() ? "" : "Tk " + amount + "  ") + trx;
-
-        Sender.Result r = Sender.sendSms(store.url(), store.key(), from, text);
-        if (r.ok) {
-            store.update(id, Store.SENT, r.message);
-            Notifier.show(c, (int) (id % 100000), "Payment sent to sheet", label + "\n" + r.message);
-            return Result.success();
-        }
-        if (r.permanent || getRunAttemptCount() + 1 >= MAX_TRIES) {
+        Sender.Result r = sendOne(c, id, from, text);
+        if (r == null || r.ok) return Result.success();
+        if (r.permanent) return Result.failure();
+        if (getRunAttemptCount() + 1 >= MAX_TRIES) {
             store.update(id, Store.FAILED, r.message);
-            Notifier.show(c, (int) (id % 100000), "Payment NOT sent: open the app", label + "\n" + r.message);
+            Notifier.show(c, (int) (id % 100000), "Payment NOT sent: open the app", label(text) + "\n" + r.message);
             return Result.failure();
         }
         store.update(id, Store.WAITING, r.message + " (try " + (getRunAttemptCount() + 1) + ")");

@@ -30,7 +30,8 @@ public class ListenerService extends Service {
 
     private final Runnable check = new Runnable() {
         @Override public void run() {
-            InboxScanner.scan(ListenerService.this);
+            new Store(ListenerService.this).noteGap("Minute check");
+            Outbox.now(ListenerService.this, "Minute check", null);
             handler.postDelayed(this, EVERY);
         }
     };
@@ -52,6 +53,7 @@ public class ListenerService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        new Store(this).log("Watching started");
         thread = new HandlerThread("inbox-check");
         thread.start();
         handler = new Handler(thread.getLooper());
@@ -98,6 +100,7 @@ public class ListenerService extends Service {
 
     @Override
     public void onDestroy() {
+        new Store(this).log("Watching stopped");
         handler.removeCallbacks(check);
         thread.quitSafely();
         if (awake != null && awake.isHeld()) awake.release();

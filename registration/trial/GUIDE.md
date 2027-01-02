@@ -30,8 +30,8 @@ Trial emails say [TRIAL]. Use only your own details and your testers', with thei
 
 ## 4. The trial app (5 minutes)
 
-1. Send `NESSX-Trial-2.2.apk` to the phone that holds the bKash number, and install it. The orange icon is the trial app. It can sit next to the real one.
-2. Allow SMS, notifications and running in the background.
+1. Send `NESSX-Trial-2.3.apk` to the phone that holds the bKash number, and install it. The orange icon is the trial app. It can sit next to the real one.
+2. Allow SMS, notifications, running in the background and **notification access**. Notification access is only used to wake the app: it never reads what a notification says.
 3. Paste the `/exec` address and the **SMS key** from Settings. Tap **Save and check**. It should say Connected.
 4. Send a real 10 Tk from another phone, register with that TrxID, and watch the pass arrive.
 
@@ -48,10 +48,11 @@ If the real NESSX Payments app is on the same phone and switched on, it also sen
 
 | What you changed | Free test |
 | --- | --- |
-| Anything in the script | Sheet: NESSX > **TRIAL: test everything (free)**. 19 checks with pretend people and payments, which it then deletes. Sends no email. Results are in the **Test results** tab |
+| Anything in the script | Sheet: NESSX > **TRIAL: test everything (free)**. 21 checks with pretend people and payments, which it then deletes. Sends no email. Results are in the **Test results** tab |
 | The website form, or the email's look | Register, then NESSX > **TRIAL: pretend a payment arrived** |
 | The app | App: **Send a test payment now**. It makes a TrxID and copies it. Register with that TrxID and number |
-| The app on a sleeping phone | App: **Send one in 10 minutes**, then lock the phone. Android may take up to about 10 minutes longer when the phone is in deep sleep |
+| The app on a sleeping phone | App: **Send one in 10 minutes**, then lock the phone. The app's **What happened** list then shows when the phone really woke it |
+| The fake-payment check | NESSX > **Type the bKash balance** (any amount), then NESSX > **TRIAL: pretend a FAKE payment** |
 | Reading real SMS | Save your number in the app, then text the payment phone from it: `TEST 10 TEST123456`. Costs one normal SMS |
 
 Use a new TrxID each time. Send real money only once, as the last check before going live.

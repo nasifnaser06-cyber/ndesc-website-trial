@@ -35,9 +35,14 @@ public class SmsReceiver extends BroadcastReceiver {
             if (test != null) { from = "bKash"; text = test; }
             if (!SmsFilter.isPayment(from, text)) continue;
             long id = store.addIfNew(from, text);
-            if (id > 0) ForwardWorker.enqueue(c, id, from, text);
+            if (id > 0) {
+                store.log("SMS arrived: " + SmsFilter.trxId(text));
+                ForwardWorker.enqueue(c, id, from, text);
+            }
         }
         // If the phone stopped the watching service, a new SMS is a good moment to start it again.
         ListenerService.start(c);
+        WatchReceiver.schedule(c);
+        Outbox.now(c, "SMS", goAsync());
     }
 }
